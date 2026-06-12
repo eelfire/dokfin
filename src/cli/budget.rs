@@ -1,0 +1,217 @@
+use clap::{Args, Subcommand};
+use crate::core::output::OutputFormat;
+use crate::models;
+
+#[derive(Args)]
+pub struct BudgetCmd {
+    #[command(subcommand)]
+    pub subcommand: BudgetSubCmd,
+}
+
+#[derive(Subcommand)]
+pub enum BudgetSubCmd {
+    #[command(about = "Create a new budget")]
+    Create(BudgetCreateArgs),
+
+    #[command(about = "Add a category to a budget")]
+    Category(CategoryCmd),
+
+    #[command(about = "Track budget vs actuals")]
+    Track(BudgetTrackArgs),
+
+    #[command(about = "List all budgets")]
+    List,
+
+    #[command(about = "Create from a pre-built template")]
+    Template(BudgetTemplateArgs),
+}
+
+#[derive(Args)]
+pub struct BudgetCreateArgs {
+    #[arg(long)]
+    pub id: String,
+
+    #[arg(long)]
+    pub name: String,
+
+    #[arg(long)]
+    pub period_type: String,
+
+    #[arg(long)]
+    pub total: f64,
+
+    #[arg(long)]
+    pub start_date: String,
+
+    #[arg(long)]
+    pub end_date: Option<String>,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct CategoryCmd {
+    #[command(subcommand)]
+    pub subcommand: CategorySubCmd,
+}
+
+#[derive(Subcommand)]
+pub enum CategorySubCmd {
+    #[command(about = "Add a category to a budget")]
+    Add(CategoryAddArgs),
+}
+
+#[derive(Args)]
+pub struct CategoryAddArgs {
+    #[arg(long)]
+    pub id: String,
+
+    #[arg(long)]
+    pub budget_id: String,
+
+    #[arg(long)]
+    pub name: String,
+
+    #[arg(long)]
+    pub limit: f64,
+}
+
+#[derive(Args)]
+pub struct BudgetTrackArgs {
+    pub budget_id: String,
+}
+
+#[derive(Args)]
+pub struct BudgetTemplateArgs {
+    #[arg(long)]
+    pub id: String,
+
+    #[arg(long)]
+    pub name: String,
+
+    #[arg(long)]
+    pub template: String,
+
+    #[arg(long)]
+    pub start_date: String,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+
+    #[arg(long, default_value = "0")]
+    pub guests: i64,
+}
+
+const DIWALI_TEMPLATE: &[(&str, f64)] = &[
+    ("Sweets + Dry fruits", 12000.0),
+    ("New Clothes", 25000.0),
+    ("Decoration + Lights", 8000.0),
+    ("Firecrackers", 5000.0),
+    ("Gifts for relatives", 15000.0),
+    ("Gifts for kids (cash)", 30000.0),
+    ("Puja samagri", 5000.0),
+];
+
+const MONTHLY_HOUSEHOLD: &[(&str, f64)] = &[
+    ("Grocery (kirana)", 20000.0),
+    ("Dairy (milk, curd, ghee)", 4000.0),
+    ("Vegetables + fruits", 3000.0),
+    ("Maid salary", 6000.0),
+    ("Electricity", 4000.0),
+    ("Gas cylinder", 2200.0),
+    ("Internet + cable", 1500.0),
+    ("Medicines", 2000.0),
+    ("Miscellaneous", 7300.0),
+];
+
+const WEDDING_TEMPLATE: &[(&str, f64)] = &[
+    ("Mandap + Decoration", 150000.0),
+    ("Catering (per guest ~500)", 250000.0),
+    ("Mehendi function", 35000.0),
+    ("Sangeet function", 75000.0),
+    ("Pithi ceremony", 20000.0),
+    ("Barat expenses", 100000.0),
+    ("Reception", 200000.0),
+    ("Bridal jewellery", 300000.0),
+    ("Groom jewellery", 100000.0),
+    ("Bridal clothes", 100000.0),
+    ("Family clothes", 150000.0),
+    ("Photography + Videography", 80000.0),
+    ("Invitation cards", 25000.0),
+    ("Transportation", 40000.0),
+    ("Misc gifts", 75000.0),
+];
+
+pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
+    let mut stdout = std::io::stdout();
+
+    match cmd {
+        BudgetSubCmd::Create(args) => {
+            use rusqlite::params;
+            conn.execute(
+                "INSERT INTO budgets (id, entity_id, name, period_type, total_limit, start_date, end_date) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![args.id, args.entity_id, args.name, args.period_type, args.total, args.start_date, args.end_date],
+            )?;
+            format.write_message(&mut stdout, "Budget created successfully")?;
+        }
+        BudgetSubCmd::Category(c) => run_category(c.subcommand, format, conn)?,
+        BudgetSubCmd::Track(args) => {
+            let track = models::budget::track_budget(conn, &args.budget_id)?;
+            format.write_raw_json(&mut stdout, &serde_json::Value::Array(track))?;
+        }
+        BudgetSubCmd::List => {
+            let budgets = models::budget::list_all(conn)?;
+            format.write(&mut stdout, &budgets, None)?;
+        }
+        BudgetSubCmd::Template(args) => {
+            use rusqlite::params;
+            let template_data: &[(&str, f64)] = match args.template.as_str() {
+                "diwali" => DIWALI_TEMPLATE,
+                "wedding-gujarati" | "wedding" => WEDDING_TEMPLATE,
+                "monthly-household" | "household" => MONTHLY_HOUSEHOLD,
+                _ => return Err(anyhow::anyhow!("Unknown template: {}. Available: diwali, wedding-gujarati, monthly-household", args.template)),
+            };
+
+            let total: f64 = template_data.iter().map(|(_, l)| l).sum();
+
+            conn.execute(
+                "INSERT INTO budgets (id, entity_id, name, period_type, total_limit, start_date, template) \
+                 VALUES (?1, ?2, ?3, 'event', ?4, ?5, ?6)",
+                params![args.id, args.entity_id, args.name, total, args.start_date, args.template],
+            )?;
+
+            for (i, (name, limit)) in template_data.iter().enumerate() {
+                let cat_id = format!("bcat-{}-{}", args.id, i);
+                let adjusted_limit = if args.template == "wedding-gujarati" && *name == "Catering (per guest ~500)" && args.guests > 0 {
+                    500.0 * args.guests as f64
+                } else {
+                    *limit
+                };
+                conn.execute(
+                    "INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES (?1, ?2, ?3, ?4)",
+                    params![cat_id, args.id, name, adjusted_limit],
+                )?;
+            }
+
+            format.write_message(&mut stdout, &format!("Budget template '{}' created with {} categories", args.template, template_data.len()))?;
+        }
+    }
+    Ok(())
+}
+
+fn run_category(cmd: CategorySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
+    let mut stdout = std::io::stdout();
+    match cmd {
+        CategorySubCmd::Add(args) => {
+            use rusqlite::params;
+            conn.execute(
+                "INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES (?1, ?2, ?3, ?4)",
+                params![args.id, args.budget_id, args.name, args.limit],
+            )?;
+            format.write_message(&mut stdout, "Category added")?;
+        }
+    }
+    Ok(())
+}

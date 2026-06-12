@@ -61,6 +61,7 @@ fn run() -> anyhow::Result<()> {
         Commands::Budget(cmd) => dokfin::cli::budget::run(cmd.subcommand, &format, &conn)?,
         Commands::Invoice(cmd) => dokfin::cli::invoice::run(cmd.subcommand, &format, &conn)?,
         Commands::Snapshot(cmd) => dokfin::cli::snapshot::run(cmd.subcommand, &format, &conn)?,
+        Commands::Retirement(cmd) => dokfin::cli::retirement::run(cmd.subcommand, &format, &conn)?,
     }
 
     Ok(())
