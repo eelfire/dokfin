@@ -1114,3 +1114,120 @@ fn test_tax_tds_list_with_data() {
     assert_eq!(entries[0]["tds_section"], "194A");
     assert_eq!(entries[0]["total"].as_f64().unwrap(), 1000.0);
 }
+
+// ===== Backup Tests =====
+
+#[test]
+fn test_backup_create_and_list() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "create", "--label", "test-backup", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["label"], "test-backup");
+    assert!(result["backup_path"].as_str().unwrap().contains("test-backup"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let backups: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(backups.len() >= 1);
+    let found = backups.iter().any(|b| b["filename"].as_str().unwrap().contains("test-backup"));
+    assert!(found, "test-backup not found in backup list");
+}
+
+#[test]
+fn test_backup_create_no_label() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "create", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(result["backup_path"].as_str().unwrap().contains("dokfin-"));
+    assert!(result["label"].is_null());
+}
+
+#[test]
+fn test_backup_create_custom_dest() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let custom_path = dir.path().join("my-backup.db");
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "create", "--dest", custom_path.to_str().unwrap(), "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    assert!(custom_path.exists());
+}
+
+#[test]
+fn test_backup_restore() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "create", "--id", "e1", "--name", "Test", "--type", "individual"]);
+    cmd.assert().success();
+
+    let backup_path = dir.path().join("pre-restore.db");
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "create", "--dest", backup_path.to_str().unwrap()]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "get", "e1", "--format", "json"]);
+    cmd.assert().code(0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "restore", backup_path.to_str().unwrap()]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "get", "e1", "--format", "json"]);
+    cmd.assert().code(0);
+}
+
+#[test]
+fn test_backup_restore_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "restore", "/nonexistent/backup.db"]);
+    cmd.assert().code(3);
+}
+
+#[test]
+fn test_backup_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let backup_path = dir.path().join("to-delete.db");
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "create", "--dest", backup_path.to_str().unwrap()]);
+    cmd.assert().success();
+    assert!(backup_path.exists());
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "delete", backup_path.to_str().unwrap()]);
+    cmd.assert().success();
+    assert!(!backup_path.exists());
+}
+
+#[test]
+fn test_backup_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["backup", "delete", "/nonexistent/backup.db"]);
+    cmd.assert().code(3);
+}
