@@ -16,6 +16,7 @@ pub mod invoice;
 pub mod snapshot;
 pub mod retirement;
 pub mod backup;
+pub mod sip;
 
 use clap::{Parser, Subcommand};
 use crate::core::output::OutputFormat;
@@ -101,4 +102,7 @@ pub enum Commands {
 
     #[command(about = "Database backup and restore")]
     Backup(backup::BackupCmd),
+
+    #[command(about = "SIP tracking and mutual fund NAV")]
+    Sip(sip::SipCmd),
 }

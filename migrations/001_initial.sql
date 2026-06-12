@@ -420,3 +420,23 @@ CREATE TABLE IF NOT EXISTS retirement_plans (
     corpus_needed REAL,
     created_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS sip_configs (
+    id TEXT PRIMARY KEY,
+    holding_id TEXT NOT NULL REFERENCES holdings(id),
+    amount REAL NOT NULL,
+    frequency TEXT NOT NULL CHECK(frequency IN ('monthly','quarterly')),
+    sip_date INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    status TEXT DEFAULT 'active' CHECK(status IN ('active','paused','completed','cancelled')),
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS nav_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    holding_id TEXT NOT NULL REFERENCES holdings(id),
+    date TEXT NOT NULL,
+    nav REAL NOT NULL,
+    UNIQUE(holding_id, date)
+);
