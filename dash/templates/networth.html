@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Net Worth{% endblock %}
+{% block content %}
+<h2 class="page-title">Net Worth Breakdown</h2>
+
+<div class="cards">
+    <div class="card accent">
+        <div class="card-label">Net Worth</div>
+        <div class="card-value">{{ nw.net_worth | inr }}</div>
+    </div>
+    <div class="card green">
+        <div class="card-label">Total Assets</div>
+        <div class="card-value">{{ nw.total_assets | inr }}</div>
+        <div class="card-sub">Ledger + Gold + Property + FD + PPF</div>
+    </div>
+    <div class="card red">
+        <div class="card-label">Total Liabilities</div>
+        <div class="card-value">{{ nw.total_liabilities | inr }}</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Asset Composition</div>
+        <div class="chart-wrap">
+            <canvas id="assetBreakdown"></canvas>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Book-wise Net Worth</div>
+        <table>
+            <thead><tr>
+                <th>Book</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Net</th>
+            </tr></thead>
+            <tbody>
+                {% for b in book_breakdown %}
+                <tr>
+                    <td>{{ b.name }}</td>
+                    <td class="num positive">{{ b.assets | inr }}</td>
+                    <td class="num negative">{{ b.liabilities | inr }}</td>
+                    <td class="num">{{ (b.assets - b.liabilities) | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="section">
+    <h3 class="section-title">Gold Holdings ({{ gold | length }} entries, {{ nw.gold_value | inr }})</h3>
+    <table>
+        <thead><tr>
+            <th>Description</th><th>Owner</th><th>Form</th><th>Purity</th><th class="num">Grams</th><th class="num">Value</th><th>Streedhan</th><th>Location</th>
+        </tr></thead>
+        <tbody>
+            {% for g in gold %}
+            <tr>
+                <td>{{ g.description }}</td>
+                <td>{{ g.owner_name or '-' }}</td>
+                <td>{{ g.form }}</td>
+                <td>{{ g.purity }}</td>
+                <td class="num">{{ g.grams }}g</td>
+                <td class="num positive">{{ g.value | inr }}</td>
+                <td>{% if g.streedhan %}<span class="pill yellow">streedhan</span>{% endif %}</td>
+                <td>{{ g.location or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="section">
+    <h3 class="section-title">Properties ({{ nw.property_value | inr }})</h3>
+    <table>
+        <thead><tr>
+            <th>Name</th><th>Type</th><th>Address</th><th class="num">Area (sqft)</th><th class="num">Current Value</th>
+        </tr></thead>
+        <tbody>
+            {% for p in props %}
+            <tr>
+                <td>{{ p.name }}</td>
+                <td><span class="pill blue">{{ p.type }}</span></td>
+                <td>{{ p.address or '-' }}</td>
+                <td class="num">{{ (p.area_sqft or 0) | int }}</td>
+                <td class="num positive">{{ p.current_value | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Fixed Deposits &amp; PPF</div>
+        <table>
+            <thead><tr><th>Name</th><th>Type</th><th class="num">Value</th></tr></thead>
+            <tbody>
+                {% for f in fds %}
+                <tr>
+                    <td>{{ f.name }}</td>
+                    <td><span class="pill blue">{{ f.type }}</span></td>
+                    <td class="num positive">{{ f.quantity | inr }}</td>
+                </tr>
+                {% endfor %}
+                {% for p in ppfs %}
+                <tr>
+                    <td>PPF: {{ p.account_no }}</td>
+                    <td><span class="pill green">ppf</span></td>
+                    <td class="num positive">{{ p.current_balance | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">Liabilities Detail</div>
+        <table>
+            <thead><tr><th>Account</th><th>Book</th><th class="num">Balance</th></tr></thead>
+            <tbody>
+                {% for l in liabilities %}
+                {% if l.balance and l.balance > 100 %}
+                <tr>
+                    <td>{{ l.name }}</td>
+                    <td>{{ l.book_name }}</td>
+                    <td class="num negative">{{ l.balance | inr }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('assetBreakdown').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: ['Ledger Assets', 'Gold', 'Property', 'FD', 'PPF'],
+        datasets: [{
+            label: 'Value',
+            data: [{{ nw.ledger_assets }}, {{ nw.gold_value }}, {{ nw.property_value }}, {{ nw.fd_value }}, {{ nw.ppf_value }}],
+            backgroundColor: ['#6366f1', '#f59e0b', '#22c55e', '#3b82f6', '#ec4899']
+        }]
+    },
+    options: {
+        responsive: true,
+        indexAxis: 'y',
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => '₹' + ctx.raw.toLocaleString('en-IN') }}
+        },
+        scales: {
+            x: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/10000000).toFixed(1) + ' Cr' }, grid: { color: '#2a2d3a' } },
+            y: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } }
+        }
+    }
+});
+</script>
+{% endblock %}

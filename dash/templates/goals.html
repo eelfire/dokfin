@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Goals{% endblock %}
+{% block content %}
+<h2 class="page-title">Financial Goals</h2>
+
+<div class="cards">
+    {% for g in goals %}
+    <div class="card {% if g.progress_pct >= 80 %}green{% elif g.progress_pct >= 40 %}blue{% else %}yellow{% endif %}">
+        <div class="card-label">{{ g.entity_name or 'Family' }} - {{ g.name }}</div>
+        <div class="card-value">{{ g.progress_pct | pct }}</div>
+        <div class="progress-bar" style="margin-top: .5rem;">
+            <div class="progress-fill {% if g.progress_pct >= 80 %}green{% elif g.progress_pct >= 40 %}blue{% else %}yellow{% endif %}"
+                 style="width: {{ g.progress_pct }}%"></div>
+        </div>
+        <div style="margin-top: .75rem; font-size: .8rem; color: var(--text2); display: flex; justify-content: space-between;">
+            <span>{{ g.current_amount | inr }} of {{ g.target_amount | inr }}</span>
+            <span>{{ g.remaining | inr }} left</span>
+        </div>
+        <div style="font-size: .7rem; color: var(--text2); margin-top: .25rem; display: flex; justify-content: space-between;">
+            <span>Target: {{ g.target_date }}</span>
+            <span>{{ g.days_left }} days</span>
+        </div>
+        {% if g.id in goal_assets %}
+        <div style="margin-top: .75rem; border-top: 1px solid var(--border); padding-top: .5rem;">
+            <div style="font-size: .65rem; color: var(--text2); margin-bottom: .25rem;">EARMARKED ASSETS</div>
+            {% for a in goal_assets[g.id] %}
+            <div style="font-size: .7rem; display: flex; justify-content: space-between;">
+                <span>{{ a.name }} <span class="pill blue" style="font-size: .6rem;">{{ a.type }}</span></span>
+                <span>{{ a.value | inr }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Goal Progress</div>
+        <div class="chart-wrap"><canvas id="goalBar"></canvas></div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Saved vs Remaining</div>
+        <div class="chart-wrap"><canvas id="goalStack"></canvas></div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const goals = {{ goals | tojson }};
+new Chart(document.getElementById('goalBar').getContext('2d'), {
+    type: 'bar', indexAxis: 'y',
+    data: {
+        labels: goals.map(g => g.name),
+        datasets: [{ label: 'Progress', data: goals.map(g => g.progress_pct),
+            backgroundColor: goals.map(g => `hsl(${g.progress_pct >= 80 ? 142 : g.progress_pct >= 40 ? 217 : 38}, 70%, 50%)`) }]
+    },
+    options: { responsive: true,
+        scales: { x: { max: 100, ticks: { color: '#8b8fa3', callback: v => v + '%' }, grid: { color: '#2a2d3a' } }, y: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } } },
+        plugins: { legend: { display: false } }
+    }
+});
+new Chart(document.getElementById('goalStack').getContext('2d'), {
+    type: 'bar', indexAxis: 'y',
+    data: {
+        labels: goals.map(g => g.name),
+        datasets: [
+            { label: 'Saved', data: goals.map(g => g.current_amount), backgroundColor: '#22c55e' },
+            { label: 'Remaining', data: goals.map(g => g.remaining), backgroundColor: '#2a2d3a' }
+        ]
+    },
+    options: { responsive: true,
+        scales: { x: { stacked: true, ticks: { color: '#8b8fa3', callback: v => '₹' + (v/100000).toFixed(1) + 'L' }, grid: { color: '#2a2d3a' } }, y: { stacked: true, ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } } },
+        plugins: { legend: { labels: { color: '#8b8fa3' } } }
+    }
+});
+</script>
+{% endblock %}

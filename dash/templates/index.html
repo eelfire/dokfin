@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Overview{% endblock %}
+{% block head %}
+<style>
+.hero-networth { font-size: 2.5rem; font-weight: 800; color: var(--accent2); }
+.hero-sub { color: var(--text2); font-size: .9rem; }
+</style>
+{% endblock %}
+{% block content %}
+<h2 class="page-title">Overview</h2>
+
+<div class="cards">
+    <div class="card accent">
+        <div class="card-label">Net Worth</div>
+        <div class="hero-networth">{{ networth.net_worth | inr }}</div>
+    </div>
+    <div class="card green">
+        <div class="card-label">Total Assets</div>
+        <div class="card-value">{{ networth.total_assets | inr }}</div>
+    </div>
+    <div class="card red">
+        <div class="card-label">Total Liabilities</div>
+        <div class="card-value">{{ networth.total_liabilities | inr }}</div>
+    </div>
+    <div class="card blue">
+        <div class="card-label">Gold</div>
+        <div class="card-value">{{ total_gold_grams | int }}g</div>
+        <div class="card-sub">{{ networth.gold_value | inr }}</div>
+    </div>
+</div>
+
+<div class="cards">
+    <div class="card"><div class="card-label">Entities</div><div class="card-value">{{ entities }}</div></div>
+    <div class="card"><div class="card-label">Books</div><div class="card-value">{{ books }}</div></div>
+    <div class="card"><div class="card-label">Active Policies</div><div class="card-value">{{ policies }}</div></div>
+    <div class="card"><div class="card-label">Active Loans</div><div class="card-value">{{ active_loans }}</div></div>
+    <div class="card"><div class="card-label">Goals</div><div class="card-value">{{ goals_active }}</div></div>
+    <div class="card"><div class="card-label">F&O Positions</div><div class="card-value">{{ active_fno }}</div></div>
+    {% if pending_invoices %}
+    <div class="card yellow"><div class="card-label">Pending Invoices</div><div class="card-value">{{ pending_invoices }}</div></div>
+    {% endif %}
+    {% if upcoming_premiums %}
+    <div class="card"><div class="card-label">Upcoming Premiums</div><div class="card-value">{{ upcoming_premiums }}</div></div>
+    {% endif %}
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Asset Allocation</div>
+        <div class="chart-wrap" style="max-width:350px; margin:0 auto;">
+            <canvas id="allocChart"></canvas>
+        </div>
+        <div class="alloc-list">
+            {% for item in allocation.alloc_items %}
+            <div class="alloc-item">
+                <div class="alloc-dot" style="background: hsl({{ loop.index * 45 }}, 70%, 55%)"></div>
+                <span class="alloc-label">{{ item.label }}</span>
+                <span class="alloc-pct">{{ item.pct }}%</span>
+                <span class="alloc-amt">{{ item.value | inr }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">Monthly Cash Flow</div>
+        <div class="chart-wrap">
+            <canvas id="cashflowChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">Recent Transactions</div>
+    <table>
+        <thead><tr><th>Date</th><th>Book</th><th>Narration</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+            {% for r in recent %}
+            <tr>
+                <td>{{ r.date }}</td><td>{{ r.book }}</td>
+                <td>{{ r.narration or '-' }}</td>
+                <td class="num {{ 'positive' if r.amt > 0 else 'negative' }}">{{ r.amt | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('allocChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ allocation.alloc_items | map(attribute='label') | list | tojson }},
+        datasets: [{ data: {{ allocation.alloc_items | map(attribute='value') | list | tojson }}, borderColor: '#1a1d27', borderWidth: 2 }]
+    },
+    options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('cashflowChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: {{ monthly | map(attribute='month') | list | tojson }},
+        datasets: [
+            { label: 'Income', data: {{ monthly | map(attribute='income') | list | tojson }}, backgroundColor: 'rgba(34,197,94,0.6)', borderColor: '#22c55e', borderWidth: 1 },
+            { label: 'Expense', data: {{ monthly | map(attribute='expense') | list | tojson }}, backgroundColor: 'rgba(239,68,68,0.6)', borderColor: '#ef4444', borderWidth: 1 }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#8b8fa3' }} },
+        scales: {
+            x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } },
+            y: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/1000).toFixed(0) + 'K' }, grid: { color: '#2a2d3a' } }
+        }
+    }
+});
+</script>
+{% endblock %}

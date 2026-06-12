@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Corporate Actions{% endblock %}
+{% block content %}
+<h2 class="page-title">Corporate Actions</h2>
+
+{% if upcoming %}
+<div class="panel" style="border-color: rgba(99,102,241,.3); margin-bottom: 1.5rem;">
+    <div class="panel-title">Upcoming Actions</div>
+    <table>
+        <thead><tr><th>Action</th><th>Company</th><th>Symbol</th><th>Ex Date</th><th>Days Left</th><th>Ratio</th></tr></thead>
+        <tbody>
+            {% for u in upcoming %}
+            <tr>
+                <td><span class="pill {{ 'green' if u.action_type == 'dividend' else 'blue' if u.action_type == 'split' else 'yellow' }}">{{ u.action_type }}</span></td>
+                <td>{{ u.holding_name }} <span style="color: var(--text2); font-size: .7rem;">({{ u.symbol }})</span></td>
+                <td>{{ u.symbol }}</td>
+                <td>{{ u.ex_date }}</td>
+                <td class="num">{{ u.days_left }}d</td>
+                <td>{{ u.ratio or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="panel">
+    <div class="panel-title">All Actions</div>
+    <table>
+        <thead><tr>
+            <th>Type</th><th>Company</th><th>Symbol</th><th>Ex Date</th><th>Record Date</th><th>Ratio</th><th>Applied</th><th>Entity</th>
+        </tr></thead>
+        <tbody>
+            {% for a in actions %}
+            <tr>
+                <td><span class="pill {{ 'green' if a.action_type == 'dividend' else 'blue' if a.action_type == 'split' else 'yellow' if a.action_type == 'bonus' else 'pink' }}">{{ a.action_type }}</span></td>
+                <td>{{ a.holding_name }}</td>
+                <td>{{ a.symbol }}</td>
+                <td>{{ a.ex_date }}</td>
+                <td>{{ a.record_date or '-' }}</td>
+                <td>{{ a.ratio or '-' }}</td>
+                <td>{% if a.applied %}<span class="pill green">yes</span>{% else %}<span class="pill yellow">no</span>{% endif %}</td>
+                <td>{{ a.entity_name or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

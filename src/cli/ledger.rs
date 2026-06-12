@@ -131,6 +131,15 @@ pub enum EntrySubCmd {
 
     #[command(about = "List entries for a book")]
     List(EntryListArgs),
+
+    #[command(about = "List cross-book references")]
+    CrossBook(CrossBookListArgs),
+}
+
+#[derive(Args)]
+pub struct CrossBookListArgs {
+    #[arg(long)]
+    pub book_id: Option<String>,
 }
 
 #[derive(Args)]
@@ -305,6 +314,30 @@ fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                 Some(100),
             )?;
             format.write(&mut stdout, &entries, None)?;
+        }
+        EntrySubCmd::CrossBook(args) => {
+            let sql = if args.book_id.is_some() {
+                "SELECT id, from_book_id, to_book_id, from_entry_id, to_entry_id, amount, narration FROM cross_book_refs WHERE from_book_id = ?1 OR to_book_id = ?1"
+            } else {
+                "SELECT id, from_book_id, to_book_id, from_entry_id, to_entry_id, amount, narration FROM cross_book_refs"
+            };
+            let mut stmt = conn.prepare(sql)?;
+            let rows: Vec<serde_json::Value> = if let Some(bid) = &args.book_id {
+                stmt.query_map(rusqlite::params![bid], |row| Ok(serde_json::json!({
+                    "id": row.get::<_, String>(0)?, "from_book": row.get::<_, String>(1)?,
+                    "to_book": row.get::<_, String>(2)?, "from_entry": row.get::<_, String>(3)?,
+                    "to_entry": row.get::<_, String>(4)?, "amount": row.get::<_, f64>(5)?,
+                    "narration": row.get::<_, Option<String>>(6)?,
+                })))?.collect::<Result<Vec<_>, _>>()?
+            } else {
+                stmt.query_map([], |row| Ok(serde_json::json!({
+                    "id": row.get::<_, String>(0)?, "from_book": row.get::<_, String>(1)?,
+                    "to_book": row.get::<_, String>(2)?, "from_entry": row.get::<_, String>(3)?,
+                    "to_entry": row.get::<_, String>(4)?, "amount": row.get::<_, f64>(5)?,
+                    "narration": row.get::<_, Option<String>>(6)?,
+                })))?.collect::<Result<Vec<_>, _>>()?
+            };
+            format.write_raw_json(&mut stdout, &serde_json::Value::Array(rows))?;
         }
     }
     Ok(())

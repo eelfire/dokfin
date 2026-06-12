@@ -64,6 +64,8 @@ fn run() -> anyhow::Result<()> {
         Commands::Retirement(cmd) => dokfin::cli::retirement::run(cmd.subcommand, &format, &conn)?,
         Commands::Backup(cmd) => dokfin::cli::backup::run(cmd.subcommand, &format, &conn)?,
         Commands::Sip(cmd) => dokfin::cli::sip::run(cmd.subcommand, &format, &conn)?,
+        Commands::Chit(cmd) => dokfin::cli::chit::run(cmd.subcommand, &format, &conn)?,
+        Commands::Expense(cmd) => dokfin::cli::expense::run(cmd.subcommand, &format, &conn)?,
     }
 
     Ok(())

@@ -17,6 +17,8 @@ pub mod snapshot;
 pub mod retirement;
 pub mod backup;
 pub mod sip;
+pub mod chit;
+pub mod expense;
 
 use clap::{Parser, Subcommand};
 use crate::core::output::OutputFormat;
@@ -105,4 +107,10 @@ pub enum Commands {
 
     #[command(about = "SIP tracking and mutual fund NAV")]
     Sip(sip::SipCmd),
+
+    #[command(about = "Chit fund management")]
+    Chit(chit::ChitCmd),
+
+    #[command(about = "Expense splits and settlement")]
+    Expense(expense::ExpenseCmd),
 }

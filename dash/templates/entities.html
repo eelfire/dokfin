@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Family Wealth{% endblock %}
+{% block content %}
+<h2 class="page-title">Entity Wealth</h2>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+    {% for e in entity_wealth %}
+    <div class="entity-card">
+        <div class="name">{{ e.name }}
+            <span class="pill {{ 'green' if e.type == 'individual' else 'blue' if e.type == 'huf' else 'yellow' }}" style="margin-left: .5rem;">{{ e.type }}</span>
+        </div>
+        <div class="networth {% if e.total < 0 %}" style="color: var(--red)"{% endif %}">{{ e.total | inr }}</div>
+
+        <div class="progress-bar" style="margin-bottom: .75rem;">
+            {% set max_w = entity_wealth[0].total %}
+            {% set pct = (e.total / max_w * 100) if max_w and e.total > 0 and max_w > 0 else 0 %}
+            <div class="progress-fill accent" style="width: {{ pct }}%; height: 4px;"></div>
+        </div>
+
+        <div class="breakdown">
+            {% if e.gold > 0 %}<span>Gold: {{ e.gold | inr }}</span>{% endif %}
+            {% if e.holdings > 0 %}<span>Investments: {{ e.holdings | inr }}</span>{% endif %}
+            {% if e.esop > 0 %}<span>ESOP: {{ e.esop | inr }}</span>{% endif %}
+            {% if e.fd > 0 %}<span>FD: {{ e.fd | inr }}</span>{% endif %}
+            {% if e.ppf > 0 %}<span>PPF: {{ e.ppf | inr }}</span>{% endif %}
+            {% if e.property > 0 %}<span>Property: {{ e.property | inr }}</span>{% endif %}
+            {% if e.loans > 0 %}<span style="color: var(--red)">Loans: -{{ e.loans | inr }}</span>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="panel">
+    <div class="panel-title">Wealth Distribution</div>
+    <div class="chart-wrap"><canvas id="wealthBar"></canvas></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const data = {{ entity_wealth | tojson }};
+new Chart(document.getElementById('wealthBar').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: data.map(d => d.name),
+        datasets: [
+            { label: 'Gold', data: data.map(d => d.gold), backgroundColor: '#f59e0b', stack: 'assets' },
+            { label: 'Investments', data: data.map(d => d.holdings), backgroundColor: '#6366f1', stack: 'assets' },
+            { label: 'ESOP', data: data.map(d => d.esop || 0), backgroundColor: '#a78bfa', stack: 'assets' },
+            { label: 'FD', data: data.map(d => d.fd), backgroundColor: '#3b82f6', stack: 'assets' },
+            { label: 'PPF', data: data.map(d => d.ppf), backgroundColor: '#22c55e', stack: 'assets' },
+            { label: 'Property', data: data.map(d => d.property), backgroundColor: '#ec4899', stack: 'assets' },
+            { label: 'Loans', data: data.map(d => -d.loans), backgroundColor: '#ef4444', stack: 'liabilities' }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#8b8fa3', font: { size: 10 } } } },
+        scales: {
+            x: { stacked: true, ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } },
+            y: { stacked: true, ticks: { color: '#8b8fa3', callback: v => '₹' + (v/100000).toFixed(1) + 'L' }, grid: { color: '#2a2d3a' } }
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Aggregated Net Worth{% endblock %}
+{% block content %}
+<h2 class="page-title">Cross-Book Aggregate</h2>
+
+<div class="cards">
+    <div class="card accent"><div class="card-label">Total Net Worth</div><div class="card-value">{{ nw.net_worth | inr }}</div></div>
+    <div class="card green"><div class="card-label">Total Assets</div><div class="card-value">{{ nw.total_assets | inr }}</div></div>
+    <div class="card red"><div class="card-label">Total Liabilities</div><div class="card-value">{{ nw.total_liabilities | inr }}</div></div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Book-wise Net Worth</div>
+        <table>
+            <thead><tr><th>Book</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Net</th></tr></thead>
+            <tbody>
+                {% for b in book_wealth %}
+                <tr>
+                    <td>{{ b.name }}</td>
+                    <td class="num positive">{{ b.assets | inr }}</td>
+                    <td class="num negative">{{ b.liabilities | inr }}</td>
+                    <td class="num">{{ (b.assets - b.liabilities) | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Book-wise Composition</div>
+        <div class="chart-wrap"><canvas id="bookChart"></canvas></div>
+    </div>
+</div>
+
+{% if cross_book %}
+<div class="panel">
+    <div class="panel-title">Cross-Book Transfers</div>
+    <table>
+        <thead><tr><th>From Book</th><th>To Book</th><th class="num">Amount</th><th>Narration</th><th>Date</th></tr></thead>
+        <tbody>
+            {% for cb in cross_book %}
+            <tr><td>{{ cb.from_book_id }}</td><td>{{ cb.to_book_id }}</td><td class="num">{{ cb.amount | inr }}</td><td>{{ cb.narration or '-' }}</td><td>{{ cb.created_at }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const bookData = {{ book_wealth | tojson }};
+new Chart(document.getElementById('bookChart').getContext('2d'), {
+    type: 'bar', indexAxis: 'y',
+    data: {
+        labels: bookData.map(b => b.name),
+        datasets: [
+            { label: 'Assets', data: bookData.map(b => b.assets), backgroundColor: 'rgba(34,197,94,0.7)' },
+            { label: 'Liabilities', data: bookData.map(b => b.liabilities), backgroundColor: 'rgba(239,68,68,0.7)' },
+            { label: 'Net', data: bookData.map(b => b.assets - b.liabilities), backgroundColor: 'rgba(99,102,241,0.7)' }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#8b8fa3' } } }, scales: { x: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/100000).toFixed(1) + 'L' }, grid: { color: '#2a2d3a' } }, y: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Loans{% endblock %}
+{% block content %}
+<h2 class="page-title">Loans</h2>
+
+{% for loan in loans %}
+<div class="loan-card">
+    <div class="loan-header">
+        <div>
+            <div class="loan-name">{{ loan.type | capitalize }} Loan - {{ loan.lender }}</div>
+            <div class="loan-lender">{{ loan.entity_name or '-' }} | {{ loan.start_date }}</div>
+        </div>
+        <span class="pill {{ 'green' if loan.status == 'active' else 'red' }}">{{ loan.status }}</span>
+    </div>
+
+    <div class="loan-stats">
+        <div><div class="loan-stat-label">Original</div><div class="loan-stat-val">{{ loan.principal | inr }}</div></div>
+        <div><div class="loan-stat-label">Remaining</div><div class="loan-stat-val" style="color: var(--red)">{{ loan.remaining_principal | inr }}</div></div>
+        <div><div class="loan-stat-label">Paid</div><div class="loan-stat-val" style="color: var(--green)">{{ (loan.principal - loan.remaining_principal) | inr }}</div></div>
+        <div><div class="loan-stat-label">EMI</div><div class="loan-stat-val">{{ loan.emi | inr }}/mo @ {{ loan.rate_pa }}%</div></div>
+    </div>
+
+    <div class="loan-stats">
+        <div><div class="loan-stat-label">Paid Off</div><div class="loan-stat-val">{{ loan.paid_pct | pct }}</div></div>
+        <div><div class="loan-stat-label">Tenure</div><div class="loan-stat-val">{{ loan.tenure_months }}m</div></div>
+        <div><div class="loan-stat-label">Est. Months Left</div><div class="loan-stat-val">{{ loan.months_left or '-' }}</div></div>
+        <div><div class="loan-stat-label">Total Interest (est)</div><div class="loan-stat-val" style="color: var(--yellow)">{{ ((loan.emi or 0) * loan.tenure_months - loan.principal) | inr }}</div></div>
+    </div>
+
+    <div class="loan-bar">
+        <div class="progress-bar"><div class="progress-fill green" style="width: {{ loan.paid_pct }}%"></div></div>
+    </div>
+
+    {% if loan.id in pledges %}
+    <div style="margin-top: .5rem; font-size: .75rem; color: var(--text2);">
+        Collateral:
+        {% for p in pledges[loan.id] %}<span class="pill yellow">{{ p.asset_type }}: {{ p.asset_id[:20] }} ({{ p.pledged_value | inr }})</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if loan.id in amort %}
+    <div style="margin-top: .75rem;">
+        <div style="font-size: .75rem; color: var(--text2); margin-bottom: .5rem;">12-Month Projection</div>
+        <table style="font-size: .7rem;">
+            <thead><tr><th>Month</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Remaining</th></tr></thead>
+            <tbody>
+                {% for a in amort[loan.id] %}
+                <tr><td>{{ a.month }}</td><td class="num positive">{{ a.principal | inr }}</td><td class="num" style="color: var(--yellow)">{{ a.interest | inr }}</td><td class="num">{{ a.remaining | inr }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if loan.id in repayments and repayments[loan.id] %}
+    <div style="margin-top: .75rem;">
+        <div style="font-size: .75rem; color: var(--text2); margin-bottom: .5rem;">Recent Repayments</div>
+        <table style="font-size: .7rem;">
+            <thead><tr><th>Date</th><th class="num">Total</th><th class="num">Principal</th><th class="num">Interest</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for r in repayments[loan.id][:5] %}
+                <tr><td>{{ r.date }}</td><td class="num">{{ r.amount | inr }}</td><td class="num positive">{{ r.principal_component | inr }}</td><td class="num" style="color: var(--yellow)">{{ r.interest_component | inr }}</td><td><span class="pill {{ 'green' if r.status == 'paid' else 'red' }}">{{ r.status }}</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+<div class="panel">
+    <div class="panel-title">Loan Balances</div>
+    <div class="chart-wrap"><canvas id="loanChart"></canvas></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const loans = {{ loans | tojson }};
+new Chart(document.getElementById('loanChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: loans.map(l => l.type + ': ' + l.lender),
+        datasets: [
+            { label: 'Original', data: loans.map(l => l.principal), backgroundColor: 'rgba(139,143,163,0.5)' },
+            { label: 'Remaining', data: loans.map(l => l.remaining_principal), backgroundColor: 'rgba(239,68,68,0.7)' }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#8b8fa3' } } }, scales: { x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } }, y: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/100000).toFixed(1) + 'L' }, grid: { color: '#2a2d3a' } } } }
+});
+</script>
+{% endblock %}

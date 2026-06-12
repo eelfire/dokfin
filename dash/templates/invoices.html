@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Invoices{% endblock %}
+{% block content %}
+<h2 class="page-title">Invoices</h2>
+
+{% if pending %}
+<div class="cards">
+    <div class="card yellow"><div class="card-label">Pending Invoices</div><div class="card-value">{{ pending | length }}</div></div>
+    <div class="card yellow"><div class="card-label">Pending Total</div><div class="card-value">{{ pending_total | inr }}</div></div>
+</div>
+
+<div class="panel" style="border-color: rgba(245,158,11,.3); margin-bottom: 1.5rem;">
+    <div class="panel-title" style="color: var(--yellow);">Pending</div>
+    <table>
+        <thead><tr><th>Invoice #</th><th>Customer</th><th>Book</th><th>Date</th><th>Due</th><th class="num">Amount</th><th class="num">Items</th></tr></thead>
+        <tbody>
+            {% for d in pending %}
+            {% set inv = d.inv %}
+            <tr>
+                <td>{{ inv.invoice_no }}</td>
+                <td>{{ inv.customer_name }}{% if inv.customer_gstin %} <span style="color: var(--text2); font-size: .65rem;">{{ inv.customer_gstin }}</span>{% endif %}</td>
+                <td>{{ inv.book_name or '-' }}</td>
+                <td>{{ inv.invoice_date }}</td>
+                <td>{{ inv.due_date or '-' }}</td>
+                <td class="num">{{ inv.total_amount | inr }}</td>
+                <td class="num">{{ inv.item_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% for d in invoice_data %}
+{% set inv = d.inv %}
+<div class="panel" style="margin-bottom: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem;">
+        <div>
+            <span style="font-weight: 600;">{{ inv.invoice_no }}</span>
+            <span style="color: var(--text2); margin-left: .5rem; font-size: .8rem;">{{ inv.customer_name }}</span>
+            {% if inv.customer_gstin %}<span class="pill blue" style="margin-left: .5rem; font-size: .6rem;">{{ inv.customer_gstin }}</span>{% endif %}
+        </div>
+        <span class="pill {{ 'green' if inv.status == 'paid' else 'yellow' if inv.status == 'pending' else 'red' }}">{{ inv.status }}</span>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>Item</th><th>HSN</th><th class="num">Qty</th><th class="num">Rate</th>
+            <th class="num">Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th class="num">Total</th>
+        </tr></thead>
+        <tbody>
+            {% for it in d.inv_items %}
+            <tr>
+                <td>{{ it.description }}</td>
+                <td>{{ it.hsn_code or '-' }}</td>
+                <td class="num">{{ it.quantity }}</td>
+                <td class="num">{{ it.rate | inr }}</td>
+                <td class="num">{{ (it.taxable_value or 0) | inr }}</td>
+                <td>{% if it.cgst_percent %}{{ it.cgst_percent }}%{% else %}-{% endif %}</td>
+                <td>{% if it.sgst_percent %}{{ it.sgst_percent }}%{% else %}-{% endif %}</td>
+                <td>{% if it.igst_percent %}{{ it.igst_percent }}%{% else %}-{% endif %}</td>
+                <td class="num positive">{{ it.amount | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div style="text-align: right; margin-top: .5rem; font-size: .75rem; color: var(--text2);">
+        Issued: {{ inv.invoice_date }} | Due: {{ inv.due_date or '-' }} | Book: {{ inv.book_name or '-' }}
+    </div>
+</div>
+{% endfor %}
+
+{% if not invoice_data %}
+<div style="text-align: center; padding: 3rem; color: var(--text2);">No invoices</div>
+{% endif %}
+{% endblock %}

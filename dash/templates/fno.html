@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}DokFin - F&O Positions{% endblock %}
+{% block content %}
+<h2 class="page-title">Futures &amp; Options Positions</h2>
+
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Active Positions</div>
+        <div class="card-value">{{ positions | selectattr('status', 'equalto', 'active') | list | length }}</div>
+    </div>
+    <div class="card {% if total_pnl >= 0 %}green{% else %}red{% endif %}">
+        <div class="card-label">Unrealized P&amp;L</div>
+        <div class="card-value">{{ total_pnl | inr }}</div>
+    </div>
+</div>
+
+<div class="fno-grid">
+    {% for p in positions %}
+    <div class="fno-card {% if p.pnl >= 0 %}win{% else %}loss{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .75rem;">
+            <div>
+                <div style="font-weight: 600; font-size: 1.1rem;">
+                    {{ p.symbol }}
+                    {% if p.instrument == 'fut' %}FUT
+                    {% elif p.instrument == 'ce' %}CE {{ p.strike | int }}
+                    {% elif p.instrument == 'pe' %}PE {{ p.strike | int }}
+                    {% endif %}
+                </div>
+                <div style="color: var(--text2); font-size: .75rem;">
+                    Expiry: {{ p.expiry }} | {{ p.entity_name or '' }}
+                </div>
+            </div>
+            <span class="pill {{ 'green' if p.status == 'active' else 'red' }}">{{ p.status }}</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; font-size: .8rem; margin-bottom: .75rem;">
+            <div>
+                <div style="color: var(--text2); font-size: .65rem;">Quantity</div>
+                <div>{{ p.quantity }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text2); font-size: .65rem;">Buy Price</div>
+                <div>{{ p.buy_price }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text2); font-size: .65rem;">Current Price</div>
+                <div>{{ p.current_price or '-' }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text2); font-size: .65rem;">Buy Date</div>
+                <div>{{ p.buy_date }}</div>
+            </div>
+        </div>
+
+        <div style="font-size: 1.2rem; font-weight: 700; color: {{ 'var(--green)' if p.pnl >= 0 else 'var(--red)' }};">
+            P&amp;L: {{ p.pnl | inr }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not positions %}
+<div style="text-align: center; padding: 3rem; color: var(--text2);">No F&O positions</div>
+{% endif %}
+
+{% endblock %}

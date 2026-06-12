@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}DokFin - ESOP{% endblock %}
+{% block content %}
+<h2 class="page-title">ESOP Grants</h2>
+
+{% for es in esop_data %}
+<div class="loan-card">
+    <div class="loan-header">
+        <div>
+            <div class="loan-name">{{ es.company_name }}</div>
+            <div class="loan-lender">{{ es.entity_name }} | Grant: {{ es.grant_date }} | Vest Start: {{ es.vesting_start }}</div>
+        </div>
+        <span class="pill {{ 'green' if es.status == 'active' else 'blue' }}">{{ es.status }}</span>
+    </div>
+
+    <div class="loan-stats">
+        <div><div class="loan-stat-label">Total Shares</div><div class="loan-stat-val">{{ es.total_shares }}</div></div>
+        <div><div class="loan-stat-label">Vested</div><div class="loan-stat-val">{{ es.vested_shares }}</div></div>
+        <div><div class="loan-stat-label">Exercised</div><div class="loan-stat-val">{{ es.exercised_shares }}</div></div>
+        <div><div class="loan-stat-label">Vested %</div><div class="loan-stat-val">{{ es.vested_pct | pct }}</div></div>
+    </div>
+
+    <div class="loan-stats">
+        <div><div class="loan-stat-label">Strike Price</div><div class="loan-stat-val">{{ es.strike_price | inr }}</div></div>
+        <div><div class="loan-stat-label">FMV</div><div class="loan-stat-val" style="color: var(--green)">{{ es.fmv | inr }}</div></div>
+        <div><div class="loan-stat-label">Vested Value</div><div class="loan-stat-val" style="color: var(--accent2)">{{ es.vested_value | inr }}</div></div>
+        <div><div class="loan-stat-label">Exercise Cost</div><div class="loan-stat-val" style="color: var(--yellow)">{{ es.exercise_cost | inr }}</div></div>
+    </div>
+
+    <div class="loan-stats">
+        <div><div class="loan-stat-label">Unrealized Gain</div><div class="loan-stat-val" style="color: var(--green)">{{ (es.vested_value - es.exercise_cost) | inr }}</div></div>
+        <div><div class="loan-stat-label">Total Potential</div><div class="loan-stat-val" style="color: var(--accent2)">{{ es.potential_value | inr }}</div></div>
+        <div></div><div></div>
+    </div>
+
+    <div class="loan-bar">
+        <div class="progress-bar"><div class="progress-fill accent" style="width: {{ es.vested_pct }}%"></div></div>
+        <div style="display: flex; justify-content: space-between; font-size: .65rem; color: var(--text2); margin-top: 4px;">
+            <span>0 vested</span><span>{{ es.total_shares }} total</span>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if not esop_data %}
+<div style="text-align: center; padding: 3rem; color: var(--text2);">No ESOP grants tracked</div>
+{% endif %}
+{% endblock %}

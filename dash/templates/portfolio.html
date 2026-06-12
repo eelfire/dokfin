@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Portfolio{% endblock %}
+{% block content %}
+<h2 class="page-title">Portfolio &amp; Asset Allocation</h2>
+
+<div class="cards">
+    <div class="card accent">
+        <div class="card-label">Total Portfolio</div>
+        <div class="card-value">{{ allocation.total | inr }}</div>
+    </div>
+    {% for item in allocation.alloc_items[:4] %}
+    <div class="card">
+        <div class="card-label">{{ item.label }}</div>
+        <div class="card-value">{{ item.value | inr }}</div>
+        <div class="card-sub">{{ item.pct }}% of portfolio</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Asset Allocation</div>
+        <div class="chart-wrap" style="max-width:400px; margin:0 auto;">
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Stocks &amp; Mutual Funds</div>
+        <table>
+            <thead><tr>
+                <th>Name</th><th>Type</th><th>Owner</th><th class="num">Qty</th><th class="num">Avg Price</th><th class="num">Value</th>
+            </tr></thead>
+            <tbody>
+                {% for s in stocks %}
+                <tr>
+                    <td>{{ s.name }}</td>
+                    <td><span class="pill {{ 'green' if s.type == 'stock' else 'blue' if s.type == 'mf' else 'yellow' }}">{{ s.type }}</span></td>
+                    <td>{{ s.owner_name or '-' }}</td>
+                    <td class="num">{{ s.quantity }}</td>
+                    <td class="num">{{ s.avg_price | inr }}</td>
+                    <td class="num positive">{{ (s.quantity * s.avg_price) | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="section">
+    <h3 class="section-title">Gold Holdings</h3>
+    <table>
+        <thead><tr>
+            <th>Description</th><th>Owner</th><th>Form</th><th>Purity</th><th class="num">Grams</th><th class="num">Value</th>
+        </tr></thead>
+        <tbody>
+            {% for g in gold %}
+            <tr>
+                <td>{{ g.description }}</td>
+                <td>{{ g.owner_name or '-' }}</td>
+                <td>{{ g.form }}</td>
+                <td>{{ g.purity }}</td>
+                <td class="num">{{ g.grams }}g</td>
+                <td class="num positive">{{ g.value | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Properties</div>
+        <table>
+            <thead><tr><th>Name</th><th>Type</th><th class="num">Value</th></tr></thead>
+            <tbody>
+                {% for p in props %}
+                <tr>
+                    <td>{{ p.name }}</td>
+                    <td><span class="pill blue">{{ p.type }}</span></td>
+                    <td class="num positive">{{ p.current_value | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Fixed Deposits</div>
+        <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Owner</th><th class="num">Value</th></tr></thead>
+            <tbody>
+                {% for f in fds_ppf %}
+                <tr>
+                    <td>{{ f.name }}</td>
+                    <td><span class="pill green">{{ f.type }}</span></td>
+                    <td>{{ f.owner_name or '-' }}</td>
+                    <td class="num positive">{{ f.quantity | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('pieChart').getContext('2d'), {
+    type: 'pie',
+    data: {
+        labels: {{ allocation.alloc_items | map(attribute='label') | list | tojson }},
+        datasets: [{
+            data: {{ allocation.alloc_items | map(attribute='value') | list | tojson }},
+            borderColor: '#1a1d27',
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { color: '#8b8fa3', padding: 16, font: { size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.label}: ₹${ctx.raw.toLocaleString('en-IN')} (${(ctx.raw / {{ allocation.total }} * 100).toFixed(1)}%)` }}
+        }
+    }
+});
+</script>
+{% endblock %}

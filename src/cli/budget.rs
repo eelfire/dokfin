@@ -24,6 +24,9 @@ pub enum BudgetSubCmd {
 
     #[command(about = "Create from a pre-built template")]
     Template(BudgetTemplateArgs),
+
+    #[command(about = "Record a contribution to a budget")]
+    Contribute(BudgetContributeArgs),
 }
 
 #[derive(Args)]
@@ -80,6 +83,16 @@ pub struct CategoryAddArgs {
 #[derive(Args)]
 pub struct BudgetTrackArgs {
     pub budget_id: String,
+}
+
+#[derive(Args)]
+pub struct BudgetContributeArgs {
+    #[arg(long)]
+    pub budget_id: String,
+    #[arg(long)]
+    pub contributor: String,
+    #[arg(long)]
+    pub amount: f64,
 }
 
 #[derive(Args)]
@@ -196,6 +209,12 @@ pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
             }
 
             format.write_message(&mut stdout, &format!("Budget template '{}' created with {} categories", args.template, template_data.len()))?;
+        }
+        BudgetSubCmd::Contribute(args) => {
+            use rusqlite::params;
+            conn.execute("INSERT INTO budget_contributions (budget_id, contributor, amount) VALUES (?1, ?2, ?3)",
+                params![args.budget_id, args.contributor, args.amount])?;
+            format.write_message(&mut stdout, "Contribution recorded")?;
         }
     }
     Ok(())

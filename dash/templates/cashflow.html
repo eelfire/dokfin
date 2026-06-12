@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Cash Flow{% endblock %}
+{% block content %}
+<h2 class="page-title">Cash Flow</h2>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Monthly Income vs Expense</div>
+        <div class="chart-wrap">
+            <canvas id="monthlyCF"></canvas>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Monthly Net Savings</div>
+        <div class="chart-wrap">
+            <canvas id="netSavings"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Income by Source</div>
+        <div class="chart-wrap" style="max-width:350px; margin: 0 auto;">
+            <canvas id="incomePie"></canvas>
+        </div>
+        <table style="margin-top: 1rem;">
+            <thead><tr><th>Source</th><th class="num">Total</th></tr></thead>
+            <tbody>
+                {% for s in income_sources %}
+                <tr>
+                    <td>{{ s.name }}</td>
+                    <td class="num positive">{{ s.total | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Expense by Category</div>
+        <div class="chart-wrap" style="max-width:350px; margin: 0 auto;">
+            <canvas id="expensePie"></canvas>
+        </div>
+        <table style="margin-top: 1rem;">
+            <thead><tr><th>Category</th><th class="num">Total</th></tr></thead>
+            <tbody>
+                {% for e in expense_cats %}
+                <tr>
+                    <td>{{ e.name }}</td>
+                    <td class="num negative">{{ e.total | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const cfData = {{ monthly | tojson }};
+
+// Monthly bar chart
+new Chart(document.getElementById('monthlyCF').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: cfData.map(d => d.month),
+        datasets: [
+            {
+                label: 'Income',
+                data: cfData.map(d => d.income),
+                backgroundColor: 'rgba(34,197,94,0.7)',
+                borderColor: '#22c55e',
+                borderWidth: 1
+            },
+            {
+                label: 'Expense',
+                data: cfData.map(d => d.expense),
+                backgroundColor: 'rgba(239,68,68,0.7)',
+                borderColor: '#ef4444',
+                borderWidth: 1
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#8b8fa3' } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ₹${ctx.raw.toLocaleString('en-IN')}` }}
+        },
+        scales: {
+            x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } },
+            y: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/1000).toFixed(0) + 'K' }, grid: { color: '#2a2d3a' } }
+        }
+    }
+});
+
+// Net savings line chart
+new Chart(document.getElementById('netSavings').getContext('2d'), {
+    type: 'line',
+    data: {
+        labels: cfData.map(d => d.month),
+        datasets: [{
+            label: 'Net Savings',
+            data: cfData.map(d => d.income - d.expense),
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointBackgroundColor: '#6366f1'
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#8b8fa3' } },
+            tooltip: { callbacks: { label: ctx => `Net: ₹${ctx.raw.toLocaleString('en-IN')}` }}
+        },
+        scales: {
+            x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } },
+            y: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/1000).toFixed(0) + 'K' }, grid: { color: '#2a2d3a' } }
+        }
+    }
+});
+
+// Income pie
+const incomeData = {{ income_sources | tojson }};
+new Chart(document.getElementById('incomePie').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+        labels: incomeData.map(d => d.name.split(':').pop()),
+        datasets: [{ data: incomeData.map(d => d.total), borderColor: '#1a1d27', borderWidth: 2 }]
+    },
+    options: {
+        responsive: true,
+        cutout: '55%',
+        plugins: {
+            legend: { labels: { color: '#8b8fa3', font: { size: 10 }, padding: 8 } },
+            tooltip: { callbacks: { label: ctx => `₹${ctx.raw.toLocaleString('en-IN')}` }}
+        }
+    }
+});
+
+// Expense pie
+const expenseData = {{ expense_cats | tojson }};
+new Chart(document.getElementById('expensePie').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+        labels: expenseData.map(d => d.name.split(':').pop()),
+        datasets: [{ data: expenseData.map(d => d.total), borderColor: '#1a1d27', borderWidth: 2 }]
+    },
+    options: {
+        responsive: true,
+        cutout: '55%',
+        plugins: {
+            legend: { labels: { color: '#8b8fa3', font: { size: 10 }, padding: 8 } },
+            tooltip: { callbacks: { label: ctx => `₹${ctx.raw.toLocaleString('en-IN')}` }}
+        }
+    }
+});
+</script>
+{% endblock %}

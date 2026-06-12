@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Tax{% endblock %}
+{% block content %}
+<h2 class="page-title">Tax Overview</h2>
+
+{% if corp_actions %}
+<div class="section">
+    <h3 class="section-title">Corporate Actions (Taxable Events)</h3>
+    <table>
+        <thead><tr><th>Action</th><th>Holding</th><th>Symbol</th><th>Ex Date</th><th>Record Date</th><th>Applied</th></tr></thead>
+        <tbody>
+            {% for ca in corp_actions %}
+            <tr>
+                <td><span class="pill {{ 'green' if ca.action_type == 'dividend' else 'blue' }}">{{ ca.action_type }}</span></td>
+                <td>{{ ca.holding_name or '-' }} <span style="color: var(--text2); font-size: .7rem;">({{ ca.entity_name }})</span></td>
+                <td>{{ ca.symbol }}</td>
+                <td>{{ ca.ex_date }}</td>
+                <td>{{ ca.record_date or '-' }}</td>
+                <td>{% if ca.applied %}<span class="pill green">yes</span>{% else %}<span class="pill yellow">pending</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">80C Contributions</div>
+        <table>
+            <thead><tr><th>Type</th><th>Entity</th><th>Provider</th><th class="num">Annual Amount</th></tr></thead>
+            <tbody>
+                {% for p in ppf_contribs %}
+                <tr>
+                    <td><span class="pill green">PPF</span></td>
+                    <td>{{ p.entity_id }}</td>
+                    <td>{{ p.bank_post_office }}</td>
+                    <td class="num positive">{{ p.annual_contribution | inr }}</td>
+                </tr>
+                {% endfor %}
+                {% for l in lic_premiums %}
+                <tr>
+                    <td><span class="pill blue">LIC</span></td>
+                    <td>{{ l.entity_name or l.entity_id }}</td>
+                    <td>{{ l.provider }}</td>
+                    <td class="num positive">{{ l.annual_premium | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if tds %}
+    <div class="panel">
+        <div class="panel-title">TDS Receivable</div>
+        <table>
+            <thead><tr><th>Section</th><th>Account</th><th>Book</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+                {% for t in tds %}
+                <tr>
+                    <td><span class="pill yellow">{{ t.tds_section }}</span></td>
+                    <td>{{ t.account_name }}</td>
+                    <td>{{ t.book_name }}</td>
+                    <td class="num positive">{{ t.total | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% if stock_sells %}
+<div class="panel">
+    <div class="panel-title">Capital Gains Events</div>
+    <table>
+        <thead><tr><th>Date</th><th>Holding</th><th class="num">Qty</th><th class="num">Sell Price</th><th class="num">Buy Avg</th><th class="num">Gain/Loss</th></tr></thead>
+        <tbody>
+            {% for s in stock_sells %}
+            {% set gain = (s.price - s.buy_avg) * s.quantity if s.price and s.buy_avg else 0 %}
+            <tr>
+                <td>{{ s.transaction_date }}</td>
+                <td>{{ s.holding_name }}</td>
+                <td class="num">{{ s.quantity }}</td>
+                <td class="num">{{ s.price | inr if s.price else '-' }}</td>
+                <td class="num">{{ s.buy_avg | inr }}</td>
+                <td class="num {{ 'positive' if gain > 0 else 'negative' }}">{{ gain | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

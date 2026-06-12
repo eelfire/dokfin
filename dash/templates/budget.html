@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Budget{% endblock %}
+{% block content %}
+<h2 class="page-title">Budgets</h2>
+
+{% for bd in budget_data %}
+<div class="budget-section">
+    <div class="budget-title">{{ bd.budget.name }} <span class="pill blue">{{ bd.budget.period_type }}</span></div>
+    <div class="budget-meta">{{ bd.budget.start_date }} to {{ bd.budget.end_date or 'ongoing' }} &middot; Limit: {{ bd.budget.total_limit | inr }} &middot; Used: {{ bd.total_actual | inr }}</div>
+
+    <div class="progress-bar" style="margin-bottom: .75rem; height: 10px;">
+        <div class="progress-fill {% if bd.pct_used >= 90 %}red{% elif bd.pct_used >= 70 %}yellow{% else %}green{% endif %}" style="width: {{ [bd.pct_used, 100] | min }}%"></div>
+    </div>
+
+    <div class="grid-2">
+        <div class="panel">
+            <div class="panel-title">Category Breakdown</div>
+            <div class="budget-cats">
+                {% for cat in bd.categories %}
+                <div class="budget-cat">
+                    <span class="budget-cat-name">{{ cat.name }}</span>
+                    <div class="budget-cat-bar">
+                        <div class="progress-bar" style="height: 6px;">
+                            {% set pct = (cat.actual / cat.category_limit * 100) if cat.category_limit > 0 else 0 %}
+                            <div class="progress-fill {% if pct >= 100 %}red{% elif pct >= 80 %}yellow{% else %}green{% endif %}" style="width: {{ [pct, 100] | min }}%"></div>
+                        </div>
+                    </div>
+                    <span class="budget-cat-amt">{{ cat.actual | inr }}</span>
+                    <span class="budget-cat-add">/ {{ cat.category_limit | inr }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">Budget vs Actual</div>
+            <div class="chart-wrap"><canvas id="budget-{{ bd.budget.id }}"></canvas></div>
+        </div>
+    </div>
+
+    {% if bd.contributors %}
+    <div class="panel" style="margin-top: 1rem;">
+        <div class="panel-title">Contributors</div>
+        <table>
+            <thead><tr><th>Contributor</th><th class="num">Amount</th><th>Date</th><th>Narration</th></tr></thead>
+            <tbody>
+                {% for c in bd.contributors %}
+                <tr><td>{{ c.contributor_name or '-' }}</td><td class="num positive">{{ c.amount | inr }}</td><td>{{ c.date }}</td><td>{{ c.narration or '-' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+{% for bd in budget_data %}
+new Chart(document.getElementById('budget-{{ bd.budget.id }}').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: {{ bd.categories | map(attribute='name') | list | tojson }},
+        datasets: [
+            { label: 'Limit', data: {{ bd.categories | map(attribute='category_limit') | list | tojson }}, backgroundColor: 'rgba(139,143,163,0.3)', borderColor: '#8b8fa3', borderWidth: 1 },
+            { label: 'Actual', data: {{ bd.categories | map(attribute='actual') | list | tojson }}, backgroundColor: 'rgba(99,102,241,0.7)', borderColor: '#6366f1', borderWidth: 1 }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#8b8fa3' } } }, scales: { x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } }, y: { ticks: { color: '#8b8fa3', callback: v => '₹' + v.toLocaleString('en-IN') }, grid: { color: '#2a2d3a' } } } }
+});
+{% endfor %}
+</script>
+{% endblock %}

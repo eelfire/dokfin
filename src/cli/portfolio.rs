@@ -24,6 +24,12 @@ pub enum PortfolioSubCmd {
 
     #[command(about = "Manage PPF accounts")]
     Ppf(PpfCmd),
+
+    #[command(about = "Corporate actions (bonus, split, dividend)")]
+    Corporate(CorporateCmd),
+
+    #[command(about = "Asset pledges as collateral")]
+    Pledge(PledgeCmd),
 }
 
 #[derive(Args)]
@@ -211,11 +217,106 @@ pub enum PpfSubCmd {
 
     #[command(about = "Show PPF account details")]
     Get(PpfGetArgs),
+
+    #[command(about = "Create a PPF account")]
+    Create(PpfCreateArgs),
+
+    #[command(about = "Extend a PPF account (with/without contribution)")]
+    Extend(PpfExtendArgs),
+
+    #[command(about = "Contribute to a PPF account")]
+    Contribute(PpfContributeArgs),
 }
 
 #[derive(Args)]
 pub struct PpfGetArgs {
     pub id: String,
+}
+
+#[derive(Args)]
+pub struct CorporateCmd {
+    #[command(subcommand)]
+    pub subcommand: CorporateSubCmd,
+}
+
+#[derive(Subcommand)]
+pub enum CorporateSubCmd {
+    #[command(about = "List corporate actions")]
+    List,
+    #[command(about = "Apply a corporate action")]
+    Apply(CorporateApplyArgs),
+}
+
+#[derive(Args)]
+pub struct CorporateApplyArgs {
+    pub id: String,
+}
+
+#[derive(Args)]
+pub struct PledgeCmd {
+    #[command(subcommand)]
+    pub subcommand: PledgeSubCmd,
+}
+
+#[derive(Subcommand)]
+pub enum PledgeSubCmd {
+    #[command(about = "List asset pledges")]
+    List,
+    #[command(about = "Pledge an asset as collateral")]
+    Add(PledgeAddArgs),
+    #[command(about = "Release a pledge")]
+    Release(PledgeIdArgs),
+}
+
+#[derive(Args)]
+pub struct PledgeAddArgs {
+    #[arg(long)]
+    pub loan_id: String,
+    #[arg(long = "asset-type")]
+    pub asset_type: String,
+    #[arg(long = "asset-id")]
+    pub asset_id: String,
+    #[arg(long)]
+    pub description: String,
+}
+
+#[derive(Args)]
+pub struct PledgeIdArgs {
+    pub id: String,
+}
+
+#[derive(Args)]
+pub struct PpfCreateArgs {
+    #[arg(long)]
+    pub id: String,
+    #[arg(long = "entity")]
+    pub entity_id: Option<String>,
+    #[arg(long = "account-no")]
+    pub account_no: String,
+    #[arg(long = "bank")]
+    pub bank_post_office: String,
+    #[arg(long = "opened")]
+    pub opened_date: String,
+    #[arg(long = "maturity")]
+    pub maturity_date: String,
+    #[arg(long, default_value = "0")]
+    pub current_balance: f64,
+    #[arg(long)]
+    pub annual_contribution: Option<f64>,
+}
+
+#[derive(Args)]
+pub struct PpfExtendArgs {
+    pub id: String,
+    #[arg(long)]
+    pub extension_type: String,
+}
+
+#[derive(Args)]
+pub struct PpfContributeArgs {
+    pub id: String,
+    #[arg(long)]
+    pub amount: f64,
 }
 
 pub fn run(cmd: PortfolioSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
@@ -225,6 +326,8 @@ pub fn run(cmd: PortfolioSubCmd, format: &OutputFormat, conn: &rusqlite::Connect
         PortfolioSubCmd::Gold(g) => run_gold(g.subcommand, format, conn),
         PortfolioSubCmd::Esop(e) => run_esop(e.subcommand, format, conn),
         PortfolioSubCmd::Ppf(p) => run_ppf(p.subcommand, format, conn),
+        PortfolioSubCmd::Corporate(c) => run_corporate(c.subcommand, format, conn),
+        PortfolioSubCmd::Pledge(p) => run_pledge(p.subcommand, format, conn),
     }
 }
 
@@ -403,6 +506,65 @@ fn run_ppf(cmd: PpfSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
             let ppf = ppfs.iter().find(|p| p.id == args.id)
                 .ok_or_else(|| anyhow::anyhow!("PPF '{}' not found", args.id))?;
             format.write_single(&mut stdout, ppf)?;
+        }
+        PpfSubCmd::Create(args) => {
+            models::ppf::create(conn, &models::ppf::PpfAccount {
+                id: args.id, entity_id: args.entity_id, account_no: args.account_no,
+                bank_post_office: args.bank_post_office, opened_date: args.opened_date,
+                maturity_date: args.maturity_date, extended_count: 0, extension_type: Some("none".to_string()),
+                current_balance: args.current_balance, annual_contribution: args.annual_contribution,
+            })?;
+            format.write_message(&mut stdout, "PPF account created")?;
+        }
+        PpfSubCmd::Extend(args) => {
+            models::ppf::extend(conn, &args.id, &args.extension_type)?;
+            format.write_message(&mut stdout, &format!("PPF {} extended ({})", args.id, args.extension_type))?;
+        }
+        PpfSubCmd::Contribute(args) => {
+            models::ppf::contribute(conn, &args.id, args.amount)?;
+            format.write_message(&mut stdout, &format!("Contributed ₹{} to PPF {}", args.amount, args.id))?;
+        }
+    }
+    Ok(())
+}
+
+fn run_corporate(cmd: CorporateSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
+    let mut stdout = std::io::stdout();
+    match cmd {
+        CorporateSubCmd::List => {
+            let actions = models::corporate::list_all(conn)?;
+            format.write(&mut stdout, &actions, None)?;
+        }
+        CorporateSubCmd::Apply(args) => {
+            let msg = models::corporate::apply(conn, &args.id)?;
+            format.write_message(&mut stdout, &msg)?;
+        }
+    }
+    Ok(())
+}
+
+fn run_pledge(cmd: PledgeSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
+    let mut stdout = std::io::stdout();
+    match cmd {
+        PledgeSubCmd::List => {
+            let mut stmt = conn.prepare("SELECT id, loan_id, asset_type, asset_id, description, status FROM asset_pledges ORDER BY id")?;
+            let rows = stmt.query_map([], |row| Ok(serde_json::json!({
+                "id": row.get::<_, String>(0)?, "loan_id": row.get::<_, String>(1)?,
+                "asset_type": row.get::<_, String>(2)?, "asset_id": row.get::<_, String>(3)?,
+                "description": row.get::<_, String>(4)?, "status": row.get::<_, String>(5)?,
+            })))?;
+            let result: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
+            format.write_raw_json(&mut stdout, &serde_json::Value::Array(result))?;
+        }
+        PledgeSubCmd::Add(args) => {
+            let id = format!("pledge-{}", uuid::Uuid::new_v4().to_string().split('-').next().unwrap());
+            conn.execute("INSERT INTO asset_pledges (id, loan_id, asset_type, asset_id, description, status) VALUES (?1,?2,?3,?4,?5,'active')",
+                rusqlite::params![id, args.loan_id, args.asset_type, args.asset_id, args.description])?;
+            format.write_message(&mut stdout, &format!("Pledge {} created", id))?;
+        }
+        PledgeSubCmd::Release(args) => {
+            conn.execute("UPDATE asset_pledges SET status = 'released' WHERE id = ?1", rusqlite::params![&args.id])?;
+            format.write_message(&mut stdout, &format!("Pledge {} released", args.id))?;
         }
     }
     Ok(())

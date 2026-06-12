@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Expense Splits{% endblock %}
+{% block content %}
+<h2 class="page-title">Expense Splits</h2>
+
+{% for sd in split_data %}
+{% set s = sd.split %}
+<div class="panel" style="margin-bottom: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem;">
+        <div>
+            <span style="font-weight: 600;">{{ s.description }}</span>
+            <span style="color: var(--text2); margin-left: .5rem; font-size: .75rem;">{{ s.date }}</span>
+        </div>
+        <span style="font-weight: 600;">Total: {{ s.total_amount | inr }}</span>
+    </div>
+    <div style="font-size: .75rem; color: var(--text2); margin-bottom: .75rem;">Paid by: {{ s.paid_by_name }}</div>
+    <table>
+        <thead><tr><th>Member</th><th class="num">Share</th><th>Status</th></tr></thead>
+        <tbody>
+            {% for l in sd.lines %}
+            <tr>
+                <td>{{ l.member_name }}</td>
+                <td class="num">{{ l.amount | inr }}</td>
+                <td>{% if l.settled %}<span class="pill green">settled</span>{% else %}<span class="pill yellow">pending</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+
+{% if not split_data %}
+<div style="text-align: center; padding: 3rem; color: var(--text2);">No expense splits</div>
+{% endif %}
+{% endblock %}

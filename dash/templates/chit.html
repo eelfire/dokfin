@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Chit Funds{% endblock %}
+{% block content %}
+<h2 class="page-title">Chit Funds</h2>
+
+{% for cd in chit_data %}
+{% set c = cd.chit %}
+<div class="section">
+    <div class="budget-title">{{ c.name }} <span class="pill {{ 'green' if c.status == 'active' else 'red' }}">{{ c.status }}</span></div>
+    <div class="budget-meta">
+        {{ c.entity_name }} &middot; Started {{ c.start_date }}
+        &middot; Month {{ c.current_month }}/{{ c.total_months }}
+        &middot; ₹{{ (c.monthly_amount or 0) | int }}/mo
+    </div>
+
+    <div class="progress-bar" style="margin-bottom: .75rem; height: 10px;">
+        <div class="progress-fill accent" style="width: {{ (c.current_month / c.total_months * 100) if c.total_months > 0 else 0 }}%"></div>
+    </div>
+
+    <div class="grid-2">
+        <div class="panel">
+            <div class="panel-title">Members ({{ cd.members | length }})</div>
+            <table>
+                <thead><tr><th>Name</th><th class="num">Monthly</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for m in cd.members %}
+                    <tr>
+                        <td>{{ m.member_name }}</td>
+                        <td class="num">{{ m.monthly_contribution | inr }}</td>
+                        <td><span class="pill {{ 'green' if m.status == 'active' else 'red' if m.status == 'defaulted' else 'yellow' if m.status == 'won' else 'blue' }}">{{ m.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="panel">
+            <div class="panel-title">Auctions ({{ cd.auctions | length }})</div>
+            <table>
+                <thead><tr><th>Month</th><th>Winner</th><th class="num">Discount</th><th class="num">Net Amount</th></tr></thead>
+                <tbody>
+                    {% for a in cd.auctions %}
+                    <tr>
+                        <td>{{ a.month_number }}</td>
+                        <td>{{ a.winner }}</td>
+                        <td class="num negative">{{ a.discount_amount | inr }}</td>
+                        <td class="num positive">{{ a.net_amount | inr }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" style="color: var(--text2); text-align: center; padding: 1.5rem;">No auctions yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if not chit_data %}
+<div style="text-align: center; padding: 3rem; color: var(--text2);">No chit funds tracked</div>
+{% endif %}
+{% endblock %}

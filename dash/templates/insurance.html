@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}DokFin - Insurance{% endblock %}
+{% block content %}
+<h2 class="page-title">Insurance</h2>
+
+<div class="cards">
+    <div class="card accent">
+        <div class="card-label">Active Policies</div>
+        <div class="card-value">{{ policies | selectattr('status', 'equalto', 'active') | list | length }}</div>
+    </div>
+    <div class="card yellow"><div class="card-label">Annual Premium</div><div class="card-value">{{ total_premium_year | inr }}</div></div>
+    <div class="card"><div class="card-label">Upcoming Payments</div><div class="card-value">{{ upcoming | length }}</div></div>
+    <div class="card"><div class="card-label">Maturing Policies</div><div class="card-value">{{ maturing | length }}</div></div>
+</div>
+
+<div class="section">
+    <h3 class="section-title">All Policies</h3>
+    <table>
+        <thead><tr>
+            <th>Entity</th><th>Provider</th><th>Policy No</th><th>Type</th><th class="num">Sum Assured</th><th class="num">Premium</th><th>Frequency</th><th>Nominee</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+            {% for p in policies %}
+            <tr>
+                <td>{{ p.entity_name or '-' }}</td>
+                <td>{{ p.provider }}</td>
+                <td>{{ p.policy_no }}</td>
+                <td><span class="pill {{ 'green' if p.type == 'life' else 'blue' if p.type == 'term' else 'pink' if p.type == 'health' else 'yellow' }}">{{ p.type }}</span></td>
+                <td class="num">{{ p.sum_assured | inr if p.sum_assured else '-' }}</td>
+                <td class="num positive">{{ p.premium | inr }}</td>
+                <td>{{ p.premium_frequency }}</td>
+                <td>{{ p.nominee_name or '-' }}</td>
+                <td><span class="pill {{ 'green' if p.status == 'active' else 'red' }}">{{ p.status }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Upcoming Premiums</div>
+        <table>
+            <thead><tr><th>Due</th><th>Policy</th><th class="num">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for u in upcoming %}
+                <tr><td>{{ u.due_date }}</td><td>{{ u.provider }} - {{ u.policy_no }}</td><td class="num positive">{{ u.amount | inr }}</td><td><span class="pill yellow">{{ u.status }}</span></td></tr>
+                {% else %}
+                <tr><td colspan="4" style="color: var(--text2); text-align: center; padding: 1.5rem;">No upcoming premiums</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Policies Maturing Soon</div>
+        <table>
+            <thead><tr><th>Policy</th><th>Maturity</th><th class="num">Days Left</th><th class="num">Sum Assured</th></tr></thead>
+            <tbody>
+                {% for m in maturing %}
+                <tr><td>{{ m.provider }} {{ m.policy_no }} ({{ m.entity_name }})</td><td>{{ m.maturity_date }}</td><td class="num">{{ m.days_left }}</td><td class="num positive">{{ m.sum_assured | inr if m.sum_assured else '-' }}</td></tr>
+                {% else %}
+                <tr><td colspan="4" style="color: var(--text2); text-align: center; padding: 1.5rem;">No maturing policies</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">Nominee Report</div>
+        <table>
+            <thead><tr><th>Nominee</th><th>Relation</th><th>Policy Type</th><th class="num">Sum Assured</th></tr></thead>
+            <tbody>
+                {% for n in nominees %}
+                <tr><td>{{ n.nominee_name }}</td><td>{{ n.nominee_relation }}</td><td><span class="pill blue">{{ n.policy_type }}</span></td><td class="num positive">{{ n.sum_assured | inr if n.sum_assured else '-' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel">
+        <div class="panel-title">Claims</div>
+        <table>
+            <thead><tr><th>Date</th><th>Policy</th><th class="num">Claimed</th><th class="num">Approved</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for c in claims %}
+                <tr><td>{{ c.filed_date }}</td><td>{{ c.policy_no }}</td><td class="num">{{ c.claimed_amount | inr }}</td><td class="num positive">{{ c.approved_amount | inr }}</td><td><span class="pill {{ 'green' if c.status == 'paid' else 'yellow' }}">{{ c.status }}</span></td></tr>
+                {% else %}
+                <tr><td colspan="5" style="color: var(--text2); text-align: center; padding: 1.5rem;">No claims</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">Premium by Type</div>
+    <div class="chart-wrap"><canvas id="premiumChart"></canvas></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const policies = {{ policies | tojson }};
+const typeTotals = {};
+policies.forEach(p => {
+    if (p.status !== 'active') return;
+    let annual = p.premium;
+    if (p.premium_frequency === 'monthly') annual *= 12;
+    else if (p.premium_frequency === 'quarterly') annual *= 4;
+    else if (p.premium_frequency === 'half-yearly') annual *= 2;
+    typeTotals[p.type] = (typeTotals[p.type] || 0) + annual;
+});
+new Chart(document.getElementById('premiumChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: Object.keys(typeTotals), datasets: [{ label: 'Annual Premium', data: Object.values(typeTotals), backgroundColor: ['#22c55e','#3b82f6','#ec4899','#f59e0b','#6366f1','#ef4444'] }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b8fa3' }, grid: { color: '#2a2d3a' } }, y: { ticks: { color: '#8b8fa3', callback: v => '₹' + (v/1000).toFixed(0) + 'K' }, grid: { color: '#2a2d3a' } } } }
+});
+</script>
+{% endblock %}

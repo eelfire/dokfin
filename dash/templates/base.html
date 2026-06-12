@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DokFin Dashboard{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>DokFin</h1>
+            <span>Shah Parivaar</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/" class="{{ 'active' if request.path == '/' }}">
+                <span class="icon">&#9681;</span> Overview
+            </a>
+            <a href="/networth" class="{{ 'active' if request.path == '/networth' }}">
+                <span class="icon">&#9733;</span> Net Worth
+            </a>
+            <a href="/aggregate" class="{{ 'active' if request.path == '/aggregate' }}">
+                <span class="icon">&#9742;</span> Aggregate
+            </a>
+            <a href="/portfolio" class="{{ 'active' if request.path == '/portfolio' }}">
+                <span class="icon">&#9737;</span> Portfolio
+            </a>
+            <a href="/esop" class="{{ 'active' if request.path == '/esop' }}">
+                <span class="icon">&#9728;</span> ESOP
+            </a>
+            <a href="/fno" class="{{ 'active' if request.path == '/fno' }}">
+                <span class="icon">&#8651;</span> F&O
+            </a>
+            <a href="/cashflow" class="{{ 'active' if request.path == '/cashflow' }}">
+                <span class="icon">&#8645;</span> Cash Flow
+            </a>
+            <div style="padding: .25rem 1.5rem; margin-top: .25rem;">
+                <span style="font-size: .65rem; color: var(--text2); text-transform: uppercase; letter-spacing: .1em;">Planning</span>
+            </div>
+            <a href="/goals" class="{{ 'active' if request.path == '/goals' }}">
+                <span class="icon">&#9734;</span> Goals
+            </a>
+            <a href="/loans" class="{{ 'active' if request.path == '/loans' }}">
+                <span class="icon">&#9736;</span> Loans
+            </a>
+            <a href="/chit" class="{{ 'active' if request.path == '/chit' }}">
+                <span class="icon">&#9744;</span> Chit Funds
+            </a>
+            <a href="/insurance" class="{{ 'active' if request.path == '/insurance' }}">
+                <span class="icon">&#9730;</span> Insurance
+            </a>
+            <a href="/budget" class="{{ 'active' if request.path == '/budget' }}">
+                <span class="icon">&#9752;</span> Budget
+            </a>
+            <a href="/tax" class="{{ 'active' if request.path == '/tax' }}">
+                <span class="icon">&#9745;</span> Tax
+            </a>
+            <a href="/entities" class="{{ 'active' if request.path == '/entities' }}">
+                <span class="icon">&#9731;</span> Family Wealth
+            </a>
+            <div style="padding: .25rem 1.5rem; margin-top: .25rem;">
+                <span style="font-size: .65rem; color: var(--text2); text-transform: uppercase; letter-spacing: .1em;">Business</span>
+            </div>
+            <a href="/invoices" class="{{ 'active' if request.path == '/invoices' }}">
+                <span class="icon">&#9746;</span> Invoices
+            </a>
+            <a href="/corporate-actions" class="{{ 'active' if request.path == '/corporate-actions' }}">
+                <span class="icon">&#9763;</span> Corp Actions
+            </a>
+            <a href="/splits" class="{{ 'active' if request.path == '/splits' }}">
+                <span class="icon">&#9743;</span> Splits
+            </a>
+            <a href="/documents" class="{{ 'active' if request.path == '/documents' }}">
+                <span class="icon">&#9776;</span> Documents
+            </a>
+        </nav>
+    </aside>
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

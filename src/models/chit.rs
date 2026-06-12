@@ -1,0 +1,38 @@
+use rusqlite::{Connection, params};
+use serde::Serialize;
+#[derive(Debug, Serialize)]
+pub struct ChitFund {
+    pub id: String, pub entity_id: Option<String>, pub name: String,
+    pub monthly_amount: f64, pub total_members: i64, pub total_months: i64,
+    pub start_date: String, pub end_date: Option<String>,
+}
+
+pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<ChitFund>> {
+    let mut stmt = conn.prepare("SELECT id, entity_id, name, monthly_amount, total_members, total_months, start_date, end_date FROM chit_funds ORDER BY start_date DESC")?;
+    let rows = stmt.query_map([], |row| Ok(ChitFund {
+        id: row.get(0)?, entity_id: row.get(1)?, name: row.get(2)?,
+        monthly_amount: row.get(3)?, total_members: row.get(4)?,
+        total_months: row.get(5)?, start_date: row.get(6)?, end_date: row.get(7)?,
+    }))?;
+    let mut result = Vec::new();
+    for row in rows { result.push(row?); }
+    Ok(result)
+}
+
+pub fn get_members(conn: &Connection, chit_id: &str) -> anyhow::Result<Vec<serde_json::Value>> {
+    let mut stmt = conn.prepare("SELECT member_name, status, monthly_contribution, won_month FROM chit_members WHERE chit_id = ?1 ORDER BY member_name")?;
+    let rows = stmt.query_map(params![chit_id], |row| Ok(serde_json::json!({
+        "member_name": row.get::<_, String>(0)?, "status": row.get::<_, String>(1)?,
+        "monthly_contribution": row.get::<_, f64>(2)?, "won_month": row.get::<_, Option<i64>>(3)?,
+    })))?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn get_auctions(conn: &Connection, chit_id: &str) -> anyhow::Result<Vec<serde_json::Value>> {
+    let mut stmt = conn.prepare("SELECT month, winner_name, bid_amount, dividend_per_member FROM chit_auctions WHERE chit_id = ?1 ORDER BY month")?;
+    let rows = stmt.query_map(params![chit_id], |row| Ok(serde_json::json!({
+        "month": row.get::<_, i64>(0)?, "winner_name": row.get::<_, String>(1)?,
+        "bid_amount": row.get::<_, f64>(2)?, "dividend_per_member": row.get::<_, Option<f64>>(3)?,
+    })))?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
