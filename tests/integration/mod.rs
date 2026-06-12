@@ -1222,6 +1222,166 @@ fn test_backup_delete() {
     assert!(!backup_path.exists());
 }
 
+// ===== SIP Tests =====
+
+#[test]
+fn test_sip_create_and_list() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-test', NULL, 'mf', 'Test Fund', 100.0, 50.0)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "sip", "create",
+        "--id", "sip-test",
+        "--holding", "mf-test",
+        "--amount", "5000",
+        "--frequency", "monthly",
+        "--sip-date", "10",
+        "--start-date", "2026-01-01",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let sips: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(sips.len(), 1);
+    assert_eq!(sips[0]["id"], "sip-test");
+    assert_eq!(sips[0]["amount"].as_f64().unwrap(), 5000.0);
+}
+
+#[test]
+fn test_sip_get_and_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-test', NULL, 'mf', 'Test Fund', 100.0, 50.0)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "create", "--id", "sip-del", "--holding", "mf-test",
+        "--amount", "3000", "--frequency", "monthly", "--sip-date", "5", "--start-date", "2026-01-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "get", "sip-del", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let sip: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(sip["id"], "sip-del");
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "delete", "sip-del"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "get", "sip-del", "--format", "json"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_sip_calendar() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-cal', NULL, 'mf', 'Calendar Fund', 100.0, 50.0)", []).unwrap();
+
+    // SIP on the 15th, started earlier, active
+    conn.execute("INSERT INTO sip_configs (id, holding_id, amount, frequency, sip_date, start_date, status)
+        VALUES ('sip-cal', 'mf-cal', 5000.0, 'monthly', 15, '2026-01-01', 'active')", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "calendar", "--month", "2026-06", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let calendar: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(calendar.len(), 1);
+    assert_eq!(calendar[0]["sip_id"], "sip-cal");
+    assert!(calendar[0]["next_date"].as_str().unwrap().contains("2026-06-15"));
+}
+
+#[test]
+fn test_sip_record() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-rec', NULL, 'mf', 'Record Fund', 100.0, 50.0)", []).unwrap();
+
+    conn.execute("INSERT INTO sip_configs (id, holding_id, amount, frequency, sip_date, start_date, status)
+        VALUES ('sip-rec', 'mf-rec', 5000.0, 'monthly', 10, '2026-01-01', 'active')", []).unwrap();
+
+    // Record SIP with NAV
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "record", "--sip", "sip-rec", "--nav", "100", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["nav"].as_f64().unwrap(), 100.0);
+    assert_eq!(result["units_added"].as_f64().unwrap(), 50.0);
+
+    // Verify holding updated
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "get", "mf-rec", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let holding: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(holding["quantity"].as_f64().unwrap(), 150.0);
+}
+
+#[test]
+fn test_sip_duplicate_fails() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-dup', NULL, 'mf', 'Dup Fund', 0.0, 50.0)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "create", "--id", "dup-sip", "--holding", "mf-dup",
+        "--amount", "1000", "--frequency", "monthly", "--sip-date", "1", "--start-date", "2026-01-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "create", "--id", "dup-sip", "--holding", "mf-dup",
+        "--amount", "1000", "--frequency", "monthly", "--sip-date", "1", "--start-date", "2026-01-01"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_sip_nav_set() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO holdings (id, entity_id, type, name, quantity, avg_price)
+        VALUES ('mf-nav', NULL, 'mf', 'NAV Fund', 0.0, 0.0)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sip", "nav", "--holding", "mf-nav", "--date", "2026-06-15", "--nav", "125.5"]);
+    cmd.assert().success();
+
+    let nav: f64 = conn.query_row(
+        "SELECT nav FROM nav_history WHERE holding_id = 'mf-nav' AND date = '2026-06-15'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(nav, 125.5);
+}
+
 #[test]
 fn test_backup_delete_not_found() {
     let dir = tempdir().unwrap();
