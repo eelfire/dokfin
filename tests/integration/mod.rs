@@ -782,3 +782,201 @@ fn test_snapshot_delete_not_found() {
     cmd.args(["snapshot", "delete", "99999"]);
     cmd.assert().code(2);
 }
+
+// ===== Retirement Tests =====
+
+#[test]
+fn test_retirement_corpus_calculator() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "corpus",
+        "--monthly-expense", "50000",
+        "--current-age", "40",
+        "--retire-age", "60",
+        "--format", "json",
+    ]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let corpus = result["corpus_needed"].as_f64().unwrap();
+    assert!(corpus > 0.0);
+    assert_eq!(result["current_age"].as_i64().unwrap(), 40);
+    assert_eq!(result["retire_age"].as_i64().unwrap(), 60);
+    assert_eq!(result["years_to_retirement"].as_i64().unwrap(), 20);
+    assert_eq!(result["years_in_retirement"].as_i64().unwrap(), 25);
+    assert!(result["monthly_expense_at_retirement"].as_f64().unwrap() > 50000.0);
+}
+
+#[test]
+fn test_retirement_withdraw_simulator() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "withdraw",
+        "--corpus", "20000000",
+        "--rate", "4",
+        "--years", "30",
+        "--format", "json",
+    ]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["corpus"].as_f64().unwrap(), 20000000.0);
+    assert_eq!(result["withdrawal_rate_pct"].as_f64().unwrap(), 4.0);
+    assert_eq!(result["annual_withdrawal"].as_f64().unwrap(), 800000.0);
+    assert!(result["schedule"].as_array().unwrap().len() >= 1);
+    assert_eq!(result["schedule"].as_array().unwrap()[0]["year"].as_i64().unwrap(), 1);
+}
+
+#[test]
+fn test_retirement_score() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "score",
+        "--monthly-expense", "50000",
+        "--current-age", "40",
+        "--retire-age", "60",
+        "--format", "json",
+    ]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(result["corpus_needed"].as_f64().unwrap() > 0.0);
+    assert!(result["readiness_pct"].as_f64().unwrap() >= 0.0);
+    assert!(result["readiness_pct"].as_f64().unwrap() <= 100.0);
+    assert!(result["shortfall"].as_f64().unwrap() >= 0.0);
+}
+
+#[test]
+fn test_retirement_score_default_expense() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["retirement", "score", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["monthly_expense"].as_f64().unwrap(), 50000.0);
+}
+
+#[test]
+fn test_retirement_plan_create_and_list() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "plan", "create",
+        "--id", "rp-test",
+        "--monthly-expense", "60000",
+        "--current-age", "45",
+        "--retire-age", "65",
+        "--life-expectancy", "90",
+        "--inflation", "7.0",
+        "--expected-return", "9.0",
+    ]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("Retirement plan created"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["retirement", "plan", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let plans: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(plans.len(), 1);
+    assert_eq!(plans[0]["id"], "rp-test");
+    assert_eq!(plans[0]["monthly_expense"].as_f64().unwrap(), 60000.0);
+    assert_eq!(plans[0]["current_age"].as_i64().unwrap(), 45);
+}
+
+#[test]
+fn test_retirement_plan_get_and_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "plan", "create",
+        "--id", "rp-del",
+        "--monthly-expense", "40000",
+        "--current-age", "35",
+        "--retire-age", "55",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["retirement", "plan", "get", "rp-del", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(plan["id"], "rp-del");
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["retirement", "plan", "delete", "rp-del"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("Retirement plan rp-del deleted"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["retirement", "plan", "get", "rp-del", "--format", "json"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_retirement_plan_duplicate_fails() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "plan", "create",
+        "--id", "dup-test",
+        "--monthly-expense", "30000",
+        "--current-age", "30",
+        "--retire-age", "60",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "retirement", "plan", "create",
+        "--id", "dup-test",
+        "--monthly-expense", "30000",
+        "--current-age", "30",
+        "--retire-age", "60",
+    ]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_epfo_sync_import() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let csv_path = dir.path().join("epfo.csv");
+    std::fs::write(&csv_path, "Date,Description,Amount,Balance\n\
+        2024-01-01,Employee Contribution,3000,80000\n\
+        2024-01-01,Employer Contribution,3000,86000\n\
+        2024-03-31,Interest,1200,87200\n").unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["sync", "epfo", csv_path.to_str().unwrap(), "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["transactions"].as_u64().unwrap(), 3);
+    assert_eq!(result["total_employee_contribution"].as_f64().unwrap(), 3000.0);
+    assert_eq!(result["total_employer_contribution"].as_f64().unwrap(), 3000.0);
+    assert_eq!(result["current_balance"].as_f64().unwrap(), 87200.0);
+}
