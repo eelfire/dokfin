@@ -175,9 +175,9 @@ pub struct BalanceSheetArgs {
 fn parse_entry_lines(lines: &[String]) -> anyhow::Result<Vec<journal::JournalLine>> {
     let mut result = Vec::new();
     for line in lines {
-        let parts: Vec<&str> = line.splitn(3, ':').collect();
-        if parts.len() != 3 {
-            anyhow::bail!("Invalid line format: '{}'. Expected 'account_id:d|D|c|C:amount'", line);
+        let parts: Vec<&str> = line.splitn(4, ':').collect();
+        if parts.len() < 3 {
+            anyhow::bail!("Invalid line format: '{}'. Expected 'account_id:d|D|c|C:amount[:tds_section]'", line);
         }
         let account_id = parts[0].to_string();
         let side_char = parts[1].trim().to_lowercase();
@@ -189,11 +189,17 @@ fn parse_entry_lines(lines: &[String]) -> anyhow::Result<Vec<journal::JournalLin
             _ => anyhow::bail!("Invalid side: '{}'. Use 'd'/'debit' or 'c'/'credit'", side_char),
         };
 
+        let tds_section = if parts.len() > 3 && !parts[3].is_empty() {
+            Some(parts[3].to_string())
+        } else {
+            None
+        };
+
         result.push(journal::JournalLine {
             account_id,
             amount,
             side,
-            tds_section: None,
+            tds_section,
             linked_transaction_id: None,
         });
     }

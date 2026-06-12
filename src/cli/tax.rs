@@ -1,5 +1,6 @@
 use clap::{Args, Subcommand};
 use crate::core::output::OutputFormat;
+use crate::models;
 
 #[derive(Args)]
 pub struct TaxCmd {
@@ -9,29 +10,62 @@ pub struct TaxCmd {
 
 #[derive(Subcommand)]
 pub enum TaxSubCmd {
-    #[command(about = "Show capital gains summary")]
-    CapitalGains(TaxCapitalGainsArgs),
+    #[command(about = "Capital gains summary with FIFO calculation")]
+    CapitalGains(CapitalGainsArgs),
 
-    #[command(about = "Check 80C deduction limit usage")]
-    Check80c(Tax80cArgs),
+    #[command(about = "ITR estimation (old vs new regime)")]
+    Itr(ItrCmd),
+
+    #[command(about = "Check 80C deduction usage")]
+    Check80c(Check80cArgs),
+
+    #[command(about = "Check 80D health insurance deduction")]
+    Check80d(Check80dArgs),
+
+    #[command(about = "List TDS deductions by section")]
+    Tds(TdsArgs),
 }
 
 #[derive(Args)]
-pub struct TaxCapitalGainsArgs {
-    #[arg(long)]
-    pub entity: Option<String>,
-
-    #[arg(long)]
-    pub fy: Option<String>,
+pub struct CapitalGainsArgs {
+    #[arg(long, default_value = "2024-25")]
+    pub fy: String,
 }
 
 #[derive(Args)]
-pub struct Tax80cArgs {
-    #[arg(long)]
-    pub entity: Option<String>,
+pub struct ItrCmd {
+    #[command(subcommand)]
+    pub subcommand: ItrSubCmd,
+}
 
-    #[arg(long)]
-    pub fy: Option<String>,
+#[derive(Subcommand)]
+pub enum ItrSubCmd {
+    #[command(about = "Estimate tax under old and new regime")]
+    Estimate(ItrEstimateArgs),
+}
+
+#[derive(Args)]
+pub struct ItrEstimateArgs {
+    #[arg(long, default_value = "2024-25")]
+    pub fy: String,
+}
+
+#[derive(Args)]
+pub struct Check80cArgs {
+    #[arg(long, default_value = "2024-25")]
+    pub fy: String,
+}
+
+#[derive(Args)]
+pub struct Check80dArgs {
+    #[arg(long, default_value = "2024-25")]
+    pub fy: String,
+}
+
+#[derive(Args)]
+pub struct TdsArgs {
+    #[arg(long, default_value = "2024-25")]
+    pub fy: String,
 }
 
 pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
@@ -39,62 +73,45 @@ pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
 
     match cmd {
         TaxSubCmd::CapitalGains(args) => {
-            let _ = (args.fy, args.entity);
-            let report = serde_json::json!({
-                "fy": "2024-25",
-                "stcg": {
-                    "fno_loss": -45000.0,
-                    "total": -45000.0
-                },
-                "ltcg": {
-                    "reliance_unrealized": 66000.0,
-                    "hdfcbank_unrealized": 32000.0,
-                    "total_unrealized": 98000.0,
-                    "exemption_limit": 125000.0,
-                    "taxable": 0.0
-                },
-                "note": "Placeholder — full CG calc needs sell transactions + FIFO"
-            });
-            format.write_raw_json(&mut stdout, &report)?;
+            let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
+            let summary = models::tax::compute_capital_gains(conn, &fy_start, &fy_end, None)?;
+            format.write_raw_json(&mut stdout, &serde_json::to_value(&summary)?)?;
         }
-        TaxSubCmd::Check80c(args) => {
-            let _ = (args.fy, args.entity);
-            let mut total_80c = 0.0f64;
-
-            // PPF contributions
-            let mut stmt = conn.prepare(
-                "SELECT annual_contribution FROM ppf_accounts WHERE annual_contribution IS NOT NULL",
-            )?;
-            let rows = stmt.query_map([], |row| row.get::<_, f64>(0))?;
-            for row in rows {
-                total_80c += row.unwrap_or(0.0);
+        TaxSubCmd::Itr(itr_cmd) => match itr_cmd.subcommand {
+            ItrSubCmd::Estimate(args) => {
+                let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
+                let estimate = models::tax::compute_itr(conn, &args.fy, &fy_start, &fy_end, None)?;
+                format.write_raw_json(&mut stdout, &serde_json::to_value(&estimate)?)?;
             }
-
-            // Life insurance premiums
-            let mut stmt = conn.prepare(
-                "SELECT SUM(pp.amount) FROM premium_payments pp \
-                 JOIN policies p ON pp.policy_id = p.id \
-                 WHERE p.type = 'life' AND pp.status = 'paid' \
-                 AND pp.paid_date >= '2024-04-01' AND pp.paid_date <= '2025-03-31'",
-            )?;
-            let lic: f64 = stmt.query_row([], |row| row.get(0)).unwrap_or(0.0);
-            total_80c += lic;
-
-            // SIP in ELSS? Not tracked separately in demo
-
-            let remaining = (150000.0 - total_80c).max(0.0);
-
-            let report = serde_json::json!({
-                "fy": "2024-25",
-                "limit": 150000.0,
-                "used": {
-                    "ppf_contributions": (total_80c - lic),
-                    "life_insurance_premiums": lic,
-                    "total": total_80c
-                },
-                "remaining": remaining,
+        },
+        TaxSubCmd::Check80c(args) => {
+            let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
+            let deductions = models::tax::compute_80c(conn, &fy_start, &fy_end)?;
+            let total: f64 = deductions.iter().map(|d| d.amount).sum();
+            let limit = 150000.0;
+            let result = serde_json::json!({
+                "fy": args.fy,
+                "deductions": deductions,
+                "used": { "total": total.min(limit) },
+                "remaining": (limit - total).max(0.0),
+                "limit": limit,
             });
-            format.write_raw_json(&mut stdout, &report)?;
+            format.write_raw_json(&mut stdout, &result)?;
+        }
+        TaxSubCmd::Check80d(args) => {
+            let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
+            let total = models::tax::compute_80d(conn, &fy_start, &fy_end)?;
+            let result = serde_json::json!({
+                "fy": args.fy,
+                "deduction_80d": total,
+            });
+            format.write_raw_json(&mut stdout, &result)?;
+        }
+        TaxSubCmd::Tds(args) => {
+            let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
+            let tds_list = models::tax::compute_tds(conn, &fy_start, &fy_end)?;
+            let result = serde_json::json!({ "tds_entries": tds_list });
+            format.write_raw_json(&mut stdout, &result)?;
         }
     }
     Ok(())

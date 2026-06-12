@@ -17,3 +17,4 @@ pub mod goal;
 pub mod ppf;
 pub mod snapshot;
 pub mod retirement;
+pub mod tax;
