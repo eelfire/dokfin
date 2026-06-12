@@ -329,7 +329,6 @@ fn test_loan_list_and_whatif() {
     init_test_db(&dir);
 
     // Insert a loan
-    use rusqlite::params;
     let db_path = test_db_path(&dir);
     let conn = rusqlite::Connection::open(&db_path).unwrap();
     conn.execute(
@@ -534,4 +533,252 @@ fn test_snapshot_take_empty() {
     assert!(snap["breakdown"]["assets"]["bank_balances"].is_array());
     assert!(snap["breakdown"]["assets"]["gold"]["items"].is_array());
     assert!(snap["breakdown"]["loans"].is_array());
+}
+
+#[test]
+fn test_snapshot_take_with_data() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "b1", "--name", "Book1"]);
+    cmd.assert().success();
+
+    for (id, atype) in [("bank", "asset"), ("salary", "income")] {
+        let mut cmd = dokfin(&dir);
+        cmd.args(["ledger", "account", "create", "--id", id, "--book", "b1", "--name", id, "--type", atype]);
+        cmd.assert().success();
+    }
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "ledger", "entry", "create",
+        "--book", "b1", "--date", "2025-06-01", "--narration", "Salary",
+        "--lines", "bank:d:75000,salary:c:75000",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "take", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let snap: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(snap["net_worth"].as_f64().unwrap(), 75000.0);
+    assert_eq!(snap["total_assets"].as_f64().unwrap(), 75000.0);
+    assert_eq!(snap["total_liabilities"].as_f64().unwrap(), 0.0);
+    assert_eq!(snap["breakdown"]["assets"]["bank_balances"].as_array().unwrap().len(), 1);
+    assert_eq!(snap["breakdown"]["assets"]["bank_balances"][0]["balance"].as_f64().unwrap(), 75000.0);
+}
+
+#[test]
+fn test_snapshot_take_with_label() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "take", "--label", "Before Diwali 2025", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let snap: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(snap["label"].as_str().unwrap(), "Before Diwali 2025");
+}
+
+#[test]
+fn test_snapshot_list_and_limit() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    for _ in 0..3 {
+        let mut cmd = dokfin(&dir);
+        cmd.args(["snapshot", "take"]);
+        cmd.assert().success();
+    }
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let snapshots: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(snapshots.len(), 3);
+    assert!(snapshots[0]["taken_at"].as_str().unwrap() >= snapshots[1]["taken_at"].as_str().unwrap());
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "list", "--limit", "2", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let snapshots: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(snapshots.len(), 2);
+}
+
+#[test]
+fn test_snapshot_get() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "take", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let created: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let id = created["id"].as_i64().unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "get", &id.to_string(), "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let snap: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(snap["id"].as_i64().unwrap(), id);
+}
+
+#[test]
+fn test_snapshot_get_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "get", "99999", "--format", "json"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_snapshot_history() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute(
+        "INSERT INTO net_worth_snapshots (taken_at, label, total_assets, total_liabilities, net_worth, breakdown) \
+         VALUES ('2025-06-03T10:00:00', NULL, 180000.0, 30000.0, 150000.0, '{}')",
+        [],
+    ).unwrap();
+    conn.execute(
+        "INSERT INTO net_worth_snapshots (taken_at, label, total_assets, total_liabilities, net_worth, breakdown) \
+         VALUES ('2025-06-02T10:00:00', NULL, 150000.0, 30000.0, 120000.0, '{}')",
+        [],
+    ).unwrap();
+    conn.execute(
+        "INSERT INTO net_worth_snapshots (taken_at, label, total_assets, total_liabilities, net_worth, breakdown) \
+         VALUES ('2025-06-01T10:00:00', NULL, 130000.0, 30000.0, 100000.0, '{}')",
+        [],
+    ).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "history", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let history: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(history.len(), 3);
+
+    assert_eq!(history[0]["net_worth"].as_f64().unwrap(), 150000.0);
+    assert_eq!(history[0]["growth_pct"].as_f64().unwrap(), 25.0);
+
+    assert_eq!(history[1]["net_worth"].as_f64().unwrap(), 120000.0);
+    assert_eq!(history[1]["growth_pct"].as_f64().unwrap(), 20.0);
+
+    assert_eq!(history[2]["net_worth"].as_f64().unwrap(), 100000.0);
+    assert!(history[2]["growth_pct"].is_null());
+}
+
+#[test]
+fn test_snapshot_delta() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+
+    let b1 = serde_json::json!({
+        "net_worth": 100000.0,
+        "total_assets": 120000.0,
+        "total_liabilities": 20000.0,
+        "assets": {
+            "bank_balances": [{"balance": 50000.0}],
+            "gold": {"items": [], "total": 30000.0, "gold_rate_22k_per_gram": 7300.0},
+            "properties": [{"value": 30000.0}],
+            "fixed_deposits": [{"value": 10000.0}],
+            "stocks": [],
+            "mutual_funds": [],
+            "ppf_accounts": []
+        },
+        "liabilities": [{"balance": 10000.0}],
+        "loans": [{"balance": 10000.0}]
+    });
+
+    let b2 = serde_json::json!({
+        "net_worth": 150000.0,
+        "total_assets": 180000.0,
+        "total_liabilities": 30000.0,
+        "assets": {
+            "bank_balances": [{"balance": 100000.0}],
+            "gold": {"items": [], "total": 30000.0, "gold_rate_22k_per_gram": 7300.0},
+            "properties": [{"value": 30000.0}],
+            "fixed_deposits": [{"value": 20000.0}],
+            "stocks": [],
+            "mutual_funds": [],
+            "ppf_accounts": []
+        },
+        "liabilities": [{"balance": 15000.0}],
+        "loans": [{"balance": 15000.0}]
+    });
+
+    conn.execute(
+        "INSERT INTO net_worth_snapshots (taken_at, total_assets, total_liabilities, net_worth, breakdown) \
+         VALUES ('2025-06-01T10:00:00', 120000.0, 20000.0, 100000.0, ?1)",
+        rusqlite::params![b1.to_string()],
+    ).unwrap();
+
+    conn.execute(
+        "INSERT INTO net_worth_snapshots (taken_at, total_assets, total_liabilities, net_worth, breakdown) \
+         VALUES ('2025-06-03T10:00:00', 180000.0, 30000.0, 150000.0, ?1)",
+        rusqlite::params![b2.to_string()],
+    ).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "delta", "1", "2", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let delta: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(delta["deltas"]["net_worth"]["from"].as_f64().unwrap(), 100000.0);
+    assert_eq!(delta["deltas"]["net_worth"]["to"].as_f64().unwrap(), 150000.0);
+    assert_eq!(delta["deltas"]["net_worth"]["change"].as_f64().unwrap(), 50000.0);
+    assert_eq!(delta["deltas"]["net_worth"]["change_pct"].as_f64().unwrap(), 50.0);
+    assert_eq!(delta["deltas"]["total_assets"]["change"].as_f64().unwrap(), 60000.0);
+    assert_eq!(delta["deltas"]["total_liabilities"]["change"].as_f64().unwrap(), 10000.0);
+    assert_eq!(delta["deltas"]["fixed_deposits"]["change"].as_f64().unwrap(), 10000.0);
+    assert_eq!(delta["deltas"]["gold"]["change"].as_f64().unwrap(), 0.0);
+}
+
+#[test]
+fn test_snapshot_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "take", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let created: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let id = created["id"].as_i64().unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "delete", &id.to_string()]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains(format!("Snapshot {} deleted", id)));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "get", &id.to_string(), "--format", "json"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_snapshot_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["snapshot", "delete", "99999"]);
+    cmd.assert().code(2);
 }
