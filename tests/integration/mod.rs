@@ -980,3 +980,137 @@ fn test_epfo_sync_import() {
     assert_eq!(result["total_employer_contribution"].as_f64().unwrap(), 3000.0);
     assert_eq!(result["current_balance"].as_f64().unwrap(), 87200.0);
 }
+
+// ===== Tax Tests =====
+
+#[test]
+fn test_tax_capital_gains_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "capital-gains", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["stcg_total"].as_f64().unwrap(), 0.0);
+    assert_eq!(result["ltcg_total"].as_f64().unwrap(), 0.0);
+    assert!(result["gains"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn test_tax_capital_gains_fifo() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+
+    conn.execute("INSERT INTO holdings (id, entity_id, type, symbol, name, quantity, avg_price)
+        VALUES ('hold-infy', NULL, 'stock', 'INFY', 'Infosys', 100.0, 1500.0)", []).unwrap();
+    conn.execute("INSERT INTO stock_transactions (holding_id, transaction_type, quantity, price, transaction_date)
+        VALUES ('hold-infy', 'buy', 100.0, 1500.0, '2023-01-01')", []).unwrap();
+    conn.execute("INSERT INTO stock_transactions (holding_id, transaction_type, quantity, price, transaction_date)
+        VALUES ('hold-infy', 'sell', 50.0, 2000.0, '2024-06-01')", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "capital-gains", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["gains"].as_array().unwrap().len(), 1);
+    assert_eq!(result["ltcg_total"].as_f64().unwrap(), 25000.0);
+    assert!(result["gains"][0]["is_long_term"].as_bool().unwrap());
+}
+
+#[test]
+fn test_tax_check80c_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "check80c", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["limit"].as_f64().unwrap(), 150000.0);
+}
+
+#[test]
+fn test_tax_check80c_with_ppf() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute("INSERT INTO ppf_accounts (id, entity_id, account_no, bank_post_office, opened_date, maturity_date, extended_count, extension_type, current_balance, annual_contribution)
+        VALUES ('ppf-t1', NULL, 'PPF001', 'SBI', '2020-01-01', '2035-01-01', 0, 'none', 75000.0, 150000.0)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "check80c", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(result["used"]["total"].as_f64().unwrap() >= 15000.0);
+}
+
+#[test]
+fn test_tax_itr_estimate_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "itr", "estimate", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["gross_income"].as_f64().unwrap(), 0.0);
+    assert!(result["recommended"].as_str().unwrap().contains("Regime"));
+}
+
+#[test]
+fn test_tax_tds_list_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "tds", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(result["tds_entries"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn test_tax_tds_list_with_data() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+
+    conn.execute("INSERT INTO books (id, name, entity_id) VALUES ('b1', 'TestBook', NULL)", []).unwrap();
+    conn.execute("INSERT INTO accounts (id, book_id, name, type) VALUES ('acc-bank', 'b1', 'Bank', 'asset')", []).unwrap();
+    conn.execute("INSERT INTO accounts (id, book_id, name, type) VALUES ('acc-tds', 'b1', 'TDS Receivable', 'asset')", []).unwrap();
+    conn.execute("INSERT INTO accounts (id, book_id, name, type) VALUES ('acc-income', 'b1', 'Interest Income', 'income')", []).unwrap();
+
+    conn.execute("INSERT INTO entries (id, book_id, date, narration) VALUES (1, 'b1', '2025-01-15', 'Interest with TDS')", []).unwrap();
+    conn.execute("INSERT INTO entry_lines (entry_id, account_id, amount, side, tds_section) VALUES (1, 'acc-bank', 9000.0, 'debit', NULL)", []).unwrap();
+    conn.execute("INSERT INTO entry_lines (entry_id, account_id, amount, side, tds_section) VALUES (1, 'acc-tds', 1000.0, 'debit', '194A')", []).unwrap();
+    conn.execute("INSERT INTO entry_lines (entry_id, account_id, amount, side, tds_section) VALUES (1, 'acc-income', 10000.0, 'credit', NULL)", []).unwrap();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["tax", "tds", "--fy", "2024-25", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let entries = result["tds_entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["tds_section"], "194A");
+    assert_eq!(entries[0]["total"].as_f64().unwrap(), 1000.0);
+}
