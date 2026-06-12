@@ -407,3 +407,16 @@ CREATE TABLE IF NOT EXISTS net_worth_snapshots (
     net_worth REAL NOT NULL,
     breakdown TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS retirement_plans (
+    id TEXT PRIMARY KEY,
+    entity_id TEXT REFERENCES entities(id),
+    monthly_expense REAL NOT NULL,
+    current_age INTEGER NOT NULL,
+    retire_age INTEGER NOT NULL,
+    life_expectancy INTEGER NOT NULL,
+    inflation REAL NOT NULL DEFAULT 6.0,
+    expected_return REAL NOT NULL DEFAULT 8.0,
+    corpus_needed REAL,
+    created_at TEXT DEFAULT (datetime('now'))
+);
