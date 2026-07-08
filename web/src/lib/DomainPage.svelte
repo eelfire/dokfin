@@ -8,10 +8,17 @@
 
   let { config } = $props()
 
+  // ponytail: EntitySelect/BookSelect bind:value against a $bindable('') prop —
+  // Svelte 5 rejects binding undefined into a bindable with a fallback, so every
+  // field needs a defined starting value up front, not just the entity/book ones.
+  function blankForm() {
+    return Object.fromEntries((config.fields ?? []).map((f) => [f.name, '']))
+  }
+
   let rows = $state([])
   let error = $state('')
   let loading = $state(false)
-  let form = $state({})
+  let form = $state(blankForm())
   let filterValue = $state('')
   let columns = $state([])
 
@@ -75,7 +82,7 @@
     }
     try {
       await exec(args)
-      form = {}
+      form = blankForm()
       await refresh()
     } catch (e) {
       error = e.message
