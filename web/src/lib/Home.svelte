@@ -32,12 +32,21 @@
       allocation = alloc?.allocation ?? {}
       snapshots = Array.isArray(history) ? history : []
 
-      // ponytail: activity feed uses the family's first book — correct for the
-      // common single-family setup; a book switcher is out of scope here.
-      const firstBook = Array.isArray(books) && books.length ? books[0] : null
-      if (firstBook) {
-        const entries = await exec(['ledger', 'entry', 'list', '--book', firstBook.id])
-        activity = Array.isArray(entries) ? entries.slice(0, 8) : []
+      // ponytail: a fresh family (via Setup) has exactly one book, so "the first
+      // one with activity" is unambiguous. A family with several books (business +
+      // personal, as in the demo dataset) shows whichever has the most recent
+      // activity rather than whichever sorts first — a book switcher is out of
+      // scope here, but silently showing an empty book when another has real
+      // activity would defeat the point of this feed.
+      if (Array.isArray(books) && books.length) {
+        const perBook = await Promise.all(
+          books.map((b) => exec(['ledger', 'entry', 'list', '--book', b.id]).catch(() => []))
+        )
+        const withActivity = perBook.filter((entries) => Array.isArray(entries) && entries.length)
+        const best = withActivity.length
+          ? withActivity.reduce((a, b) => (b.length > a.length ? b : a))
+          : (perBook[0] ?? [])
+        activity = best.slice(0, 8)
       }
     } catch (e) {
       error = e.message
