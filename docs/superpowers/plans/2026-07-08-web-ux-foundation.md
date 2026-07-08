@@ -1,6 +1,6 @@
 # Web UX Redesign — Foundation (Design Tokens + Home Dashboard) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build the design-token system and three shared presentational components (`ListRow`, `HeroStat`, `QuickActionGrid`) validated in `docs/superpowers/specs/2026-07-08-web-ux-redesign-design.md`, and use them to rebuild the Home dashboard — replacing hand-rolled markup with the new pattern, with a real Recent Activity feed. This is the foundation the next plan (guided add-flows + nav restructure) builds on.
 
@@ -28,7 +28,7 @@
 **Interfaces:**
 - Produces: `EntrySummary.total_amount` now equals the entry's debit total (== credit total in any balanced entry), not `2×` that.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `tests/integration/mod.rs` (anywhere after the existing `dokfin()`/`init_test_db()` helpers, e.g. near other `ledger entry` tests — search the file for `"entry"` to place it next to related coverage):
 
@@ -70,12 +70,12 @@ fn test_entry_list_total_amount_is_not_doubled() {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cargo test test_entry_list_total_amount_is_not_doubled -- --nocapture`
 Expected: FAIL — `assertion failed: entries[0]["total_amount"] == 1240.0`, actual `2480.0`.
 
-- [ ] **Step 3: Fix the SQL**
+- [x] **Step 3: Fix the SQL**
 
 In `src/models/entry.rs`, change the `SELECT` in `list_by_book`:
 
@@ -101,17 +101,17 @@ to:
     );
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cargo test test_entry_list_total_amount_is_not_doubled -- --nocapture`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite to confirm no regressions**
+- [x] **Step 5: Run the full suite to confirm no regressions**
 
 Run: `cargo test`
 Expected: all tests pass (66 total: 65 existing + 1 new).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/models/entry.rs tests/integration/mod.rs
@@ -136,7 +136,7 @@ number to be correct."
 **Interfaces:**
 - Produces: CSS custom properties (`--neutral-900`, `--positive`, `--radius-md`, etc.) available globally to every component from Task 3 onward.
 
-- [ ] **Step 1: Create the token file**
+- [x] **Step 1: Create the token file**
 
 ```css
 /* web/src/design-tokens.css */
@@ -177,7 +177,7 @@ number to be correct."
 }
 ```
 
-- [ ] **Step 2: Import it**
+- [x] **Step 2: Import it**
 
 In `web/index.html`, add the stylesheet link right after the existing Pico CSS link:
 
@@ -186,12 +186,12 @@ In `web/index.html`, add the stylesheet link right after the existing Pico CSS l
     <link rel="stylesheet" href="/src/design-tokens.css" />
 ```
 
-- [ ] **Step 3: Verify no regression**
+- [x] **Step 3: Verify no regression**
 
 Run: `cd web && bun run build`
 Expected: builds clean, no errors (this file only adds CSS variables, nothing consumes them yet, so no visual change is expected at this step).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/design-tokens.css web/index.html
@@ -211,7 +211,7 @@ Replaces `DomainPage`'s raw `<table>` output pattern, and is what Home's activit
 - Consumes: nothing external.
 - Produces: `<ListRow icon={IconComponent} iconBg="var(--accent-expense-bg)" iconColor="var(--accent-expense)" title="Grocery" subtitle="Today · Household" value="−₹1,240" valueColor="var(--negative)" />` — every prop except `icon`/`title` is optional.
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/ListRow.svelte -->
@@ -299,7 +299,7 @@ Replaces `DomainPage`'s raw `<table>` output pattern, and is what Home's activit
 </style>
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add web/src/lib/ListRow.svelte
@@ -317,7 +317,7 @@ git commit -m "feat(web): add ListRow component (table replacement)"
 - Consumes: nothing external.
 - Produces: `<HeroStat label="Family Net Worth" value="₹1,42,80,000" subs={[{label: 'Assets', value: '₹1.6Cr', tone: 'positive'}, {label: 'Liabilities', value: '₹17L', tone: 'negative'}]} />`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/HeroStat.svelte -->
@@ -378,7 +378,7 @@ git commit -m "feat(web): add ListRow component (table replacement)"
 </style>
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add web/src/lib/HeroStat.svelte
@@ -398,7 +398,7 @@ For this plan, actions navigate to the existing raw pages (`/journal-entry`, `/e
 - Consumes: `navigate` from `web/src/lib/router.js` (existing, used identically in `SetupPage.svelte`).
 - Produces: `<QuickActionGrid actions={[{icon, iconBg, iconColor, labelKey, href}]} />`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/QuickActionGrid.svelte -->
@@ -460,7 +460,7 @@ For this plan, actions navigate to the existing raw pages (`/journal-entry`, `/e
 </style>
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add web/src/lib/QuickActionGrid.svelte
@@ -480,7 +480,7 @@ git commit -m "feat(web): add QuickActionGrid component"
 - Consumes: `ListRow`, `HeroStat`, `QuickActionGrid` (Tasks 3-5); `exec` from `api.js`; `loadBooks` — **new** addition to `references.js` is not needed, `exec(['ledger', 'book', 'list'])` is called directly since Home needs the raw list to pick the first book, not the cached label-mapped shape `references.js` returns for pickers.
 - Produces: nothing new consumed elsewhere in this plan.
 
-- [ ] **Step 1: Extract the money formatter**
+- [x] **Step 1: Extract the money formatter**
 
 ```js
 // web/src/lib/format.js
@@ -495,7 +495,7 @@ export function money(n, localeCode) {
 }
 ```
 
-- [ ] **Step 2: Add the new locale keys**
+- [x] **Step 2: Add the new locale keys**
 
 In `web/src/locales/en.json`, add after the existing `"home.snapshot_history"` line:
 
@@ -527,7 +527,7 @@ In `web/src/locales/hi.json`, same position:
   "home.quick_budget": "बजट देखें",
 ```
 
-- [ ] **Step 3: Rewrite Home.svelte**
+- [x] **Step 3: Rewrite Home.svelte**
 
 ```svelte
 <!-- web/src/lib/Home.svelte -->
@@ -653,12 +653,12 @@ In `web/src/locales/hi.json`, same position:
 
 Note: the allocation/activity rows all reuse `ShoppingCart`/`Wallet` icons rather than per-category icons — real per-category icon mapping (e.g. reading which ledger account a line hit) is Tier 2/3 rollout work, not this plan; the point of this task is the new visual pattern and a working, correct activity feed, not exhaustive icon coverage.
 
-- [ ] **Step 4: Build and fix any errors**
+- [x] **Step 4: Build and fix any errors**
 
 Run: `cd web && bun run build`
 Expected: builds clean. If `ShoppingCart` fails to resolve from `lucide-svelte`, re-check `web/node_modules/lucide-svelte/dist/icons/shopping-cart.svelte` exists (verified present during planning) — a stale `node_modules` would be the only reason this fails.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add web/src/lib/Home.svelte web/src/lib/format.js web/src/locales/en.json web/src/locales/gu.json web/src/locales/hi.json
@@ -676,7 +676,7 @@ switcher is out of scope here)."
 
 **Goal:** Confirm the rebuilt Home renders correctly with real seeded data, with an empty/fresh database, and that nothing else in the app regressed — following this project's established verification practice (no automated frontend tests exist; browser-driven checks are how `web/` changes get verified, per `CLAUDE.md` and this session's prior smoke-test work).
 
-- [ ] **Step 1: Build and launch against seeded demo data**
+- [x] **Step 1: Build and launch against seeded demo data**
 
 ```bash
 cd /home/eelfire/ouch/dokfin
@@ -686,7 +686,7 @@ cargo run -- -D /tmp/dokfin-foundation-check.db config seed-demo --force
 cargo run -- -D /tmp/dokfin-foundation-check.db serve --static-dir web/dist --port 5098
 ```
 
-- [ ] **Step 2: Screenshot Home with real data**
+- [x] **Step 2: Screenshot Home with real data**
 
 Use the `run` skill (or a Playwright script per `examples/playwright.md`) to navigate to `http://localhost:5098/#/`, wait for network idle, and screenshot. Verify visually:
 - Dark hero card shows a non-zero net worth with green assets / red liabilities figures.
@@ -694,7 +694,7 @@ Use the `run` skill (or a Playwright script per `examples/playwright.md`) to nav
 - Recent Activity shows real rows with correct (not doubled) amounts — cross-check one row's amount against `curl -s -X POST http://localhost:5098/api/exec -H 'content-type: application/json' -d '{"args":["ledger","entry","list","--book","<first-book-id-from-seed>"]}'` to confirm `total_amount` matches what Task 1 fixed.
 - No console errors (`page.on('pageerror')` / `page.on('console')` per this session's earlier smoke-test pattern).
 
-- [ ] **Step 3: Verify the empty-database state**
+- [x] **Step 3: Verify the empty-database state**
 
 ```bash
 cargo run -- -D /tmp/dokfin-foundation-check-empty.db config init --force
@@ -703,15 +703,15 @@ cargo run -- -D /tmp/dokfin-foundation-check-empty.db serve --static-dir web/dis
 
 Navigate to `http://localhost:5097/#/`. Expected: `report networth` on a freshly-initialized (no entities/books) database — confirm what the current behavior actually is (either an error state pointing to Setup, matching the existing `{#if error}` branch, or a `net_worth: 0` state) and verify Home doesn't crash either way. This is existing behavior from before this plan touched anything, not something Task 6 needs to fix; the check here is only "no crash, no blank page."
 
-- [ ] **Step 4: Regression-check a couple of untouched pages**
+- [x] **Step 4: Regression-check a couple of untouched pages**
 
 Navigate to `#/chit` and `#/budget` — confirm they still render exactly as before (this plan didn't touch `DomainPage.svelte`, so this is a quick sanity check, not an expected source of bugs).
 
-- [ ] **Step 5: Stop the servers**
+- [x] **Step 5: Stop the servers**
 
 Kill both `cargo run -- serve` processes started in Steps 1 and 3.
 
-- [ ] **Step 6: Run the Rust suite once more for a clean final state**
+- [x] **Step 6: Run the Rust suite once more for a clean final state**
 
 Run: `cargo test`
 Expected: all tests pass.
