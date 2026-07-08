@@ -1,6 +1,6 @@
 # Family Launch Readiness Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make `dokfin` usable by a non-technical family today: fix the one confirmed crash-on-first-run bug, give the family a one-page "how do I start this" doc, and smoke-test the built web app end-to-end so no other page-load crash ships.
 
@@ -36,7 +36,7 @@ Also drifted but with **no seed data to break** (verified by reading each block)
 - Consumes: `crate::core::db::initialize(&rusqlite::Connection) -> anyhow::Result<()>` (existing, already imported in `config.rs` via `use crate::core::db;`)
 - Produces: nothing new consumed by later tasks.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `tests/integration/mod.rs`, right after `test_config_seed_demo_networth` (ends at line 1413):
 
@@ -90,12 +90,12 @@ fn test_config_seed_demo_budget_contributions_and_chit() {
 
 (Check `retirement plan list` and `snapshot list` are the right subcommand spelling by running `cargo run -- retirement plan --help` and `cargo run -- snapshot --help` if unsure — adjust the args before running.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cargo test test_config_seed_demo_budget_contributions_and_chit -- --nocapture`
 Expected: FAIL — first failure will be the `budget contributions` assertion, `stderr` containing `no such column: contributor`.
 
-- [ ] **Step 3: Make `config seed-demo` run the real schema first**
+- [x] **Step 3: Make `config seed-demo` run the real schema first**
 
 In `src/cli/config.rs`, inside the `ConfigSubCmd::SeedDemo(args) => { ... }` arm, change:
 
@@ -112,7 +112,7 @@ to:
             conn.execute_batch(include_str!("../../demo/seed.sql"))?;
 ```
 
-- [ ] **Step 4: Strip every `CREATE TABLE`/`CREATE INDEX` statement from `demo/seed.sql`**
+- [x] **Step 4: Strip every `CREATE TABLE`/`CREATE INDEX` statement from `demo/seed.sql`**
 
 Once `db::initialize` runs first, seed.sql only needs to be data. Remove all 31 `CREATE TABLE ... );` blocks and all 18 `CREATE INDEX ...;` lines, leaving comments and `INSERT INTO ...` statements untouched. A small script does this safely (matches `CREATE TABLE` to its closing `);` on its own line, `CREATE INDEX` to its closing `;`):
 
@@ -141,7 +141,7 @@ sqlite3 /tmp/seed-check.db < migrations/001_initial.sql
 sqlite3 /tmp/seed-check.db < demo/seed.sql   # must print no errors
 ```
 
-- [ ] **Step 5: Rewrite the `budget_contributions` block**
+- [x] **Step 5: Rewrite the `budget_contributions` block**
 
 Find (around line 769-783):
 
@@ -174,7 +174,7 @@ INSERT INTO budget_contributions (id, budget_id, contributor, amount, created_at
 (4,'budget-priya-wedding', 'entity-vipul',        50000, '2023-03-15');
 ```
 
-- [ ] **Step 6: Rewrite the `chit_funds` block**
+- [x] **Step 6: Rewrite the `chit_funds` block**
 
 Find (around line 830-846):
 
@@ -203,17 +203,17 @@ INSERT INTO chit_funds (id, entity_id, name, monthly_amount, total_members, tota
 ('chit-vadodara-1', 'entity-bhupendra', 'Vadodara Vyapari Chit Fund Group A', 10000, 4, 30, '2024-04-01', '2024-04-01');
 ```
 
-- [ ] **Step 7: Run test to verify it passes**
+- [x] **Step 7: Run test to verify it passes**
 
 Run: `cargo test test_config_seed_demo_budget_contributions_and_chit -- --nocapture`
 Expected: PASS
 
-- [ ] **Step 8: Run the full suite to confirm no regressions**
+- [x] **Step 8: Run the full suite to confirm no regressions**
 
 Run: `cargo test`
 Expected: all tests pass (65 total: 64 existing + 1 new).
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/cli/config.rs demo/seed.sql tests/integration/mod.rs
@@ -240,7 +240,7 @@ no longer matched the real schema."
 
 **Interfaces:** None — pure documentation, no code.
 
-- [ ] **Step 1: Write `QUICKSTART.md`**
+- [x] **Step 1: Write `QUICKSTART.md`**
 
 ```markdown
 # Running DokFin
@@ -274,7 +274,7 @@ Everything is stored locally in `~/.dokfin/dokfin.db` — nothing leaves your co
 Run `cargo test` from the project folder — if that passes, the problem is likely data-specific, not a bug in the app itself.
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add QUICKSTART.md
@@ -289,7 +289,7 @@ git commit -m "docs: add family-facing quickstart guide"
 
 **Files:** Unknown until run — whichever page-level `.svelte`/config file the walkthrough flags.
 
-- [ ] **Step 1: Build and launch**
+- [x] **Step 1: Build and launch**
 
 ```bash
 make web-build
@@ -300,7 +300,7 @@ cargo run -- serve --static-dir web/dist
 
 Leave this running. In a second terminal, confirm it's up: `curl -s localhost:5000 | head -5` should return HTML.
 
-- [ ] **Step 2: Drive it with a real browser and capture console errors**
+- [x] **Step 2: Drive it with a real browser and capture console errors**
 
 Use the `run` skill (it already knows how to launch and screenshot this kind of app) or `npx playwright` directly, to visit every route below and capture any JS console error or blank-page render. Full route list, from `web/src/App.svelte`:
 
@@ -317,7 +317,7 @@ Since routing is hash-based (`web/src/lib/router.js`), each is reachable at `htt
 
 For any page backed by a `DetailPage` config (`/chit-detail`, `/expense-detail`) or that needs an existing ID, use one seeded by `config seed-demo` (e.g. `chit-vadodara-1`, `budget-priya-wedding`) so the page has real data to render rather than a permanent empty state.
 
-- [ ] **Step 2: For each broken page found, fix and commit separately**
+- [x] **Step 2: For each broken page found, fix and commit separately**
 
 For each console error or blank render:
 1. Reproduce the underlying failure directly against the CLI (`cargo run -- <same args the page's config sends>`) to confirm whether it's a backend bug (missing table/column, same class as Task 1) or a frontend bug (config file referencing a field the API doesn't return).
@@ -329,14 +329,14 @@ For each console error or blank render:
 git commit -m "fix(web): <page> — <what was broken>"
 ```
 
-- [ ] **Step 3: Final full-suite check**
+- [x] **Step 3: Final full-suite check**
 
 Run: `cargo test`
 Expected: all tests still pass.
 
 Run: `make web-build` again if any frontend file changed, to confirm the production build still compiles clean.
 
-- [ ] **Step 4: Stop the running server**
+- [x] **Step 4: Stop the running server**
 
 Kill the `cargo run -- serve` process from Step 1.
 
