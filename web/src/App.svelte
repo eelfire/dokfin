@@ -13,7 +13,7 @@
   import JournalEntryPage from './lib/JournalEntryPage.svelte'
   import SetupPage from './lib/SetupPage.svelte'
   import ImportPage from './lib/ImportPage.svelte'
-  import { Home as HomeIcon, FilePlus2, Sparkles } from 'lucide-svelte'
+  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet } from 'lucide-svelte'
   import entityConfig from './lib/configs/entity.js'
   import familyConfig from './lib/configs/family.js'
   import goalConfig from './lib/configs/goal.js'
@@ -51,6 +51,7 @@
   const pages = {
     '/': { navKey: 'nav.home', icon: HomeIcon },
     '/setup': { setup: true, navKey: 'nav.setup', icon: Sparkles },
+    '/more': { more: true, navKey: 'nav.more', icon: LayoutGrid },
     '/entity': { config: entityConfig, navKey: 'nav.entity' },
     '/family': { config: familyConfig, navKey: 'nav.family' },
     '/goal': { config: goalConfig, navKey: 'nav.goal' },
@@ -155,6 +156,21 @@
     <NavList {groups} {pages} currentRoute={$route} {iconFor} />
   </aside>
 
+  <nav class="bottom-tabs">
+    <a href="#/" aria-current={$route === '/' ? 'page' : undefined}>
+      <HomeIcon size={20} aria-hidden="true" />
+      <span>{$t('nav.home')}</span>
+    </a>
+    <a href="#/budget" aria-current={$route === '/budget' ? 'page' : undefined}>
+      <Wallet size={20} aria-hidden="true" />
+      <span>{$t('nav.budget')}</span>
+    </a>
+    <a href="#/more" aria-current={$route === '/more' ? 'page' : undefined}>
+      <LayoutGrid size={20} aria-hidden="true" />
+      <span>{$t('nav.more')}</span>
+    </a>
+  </nav>
+
   <main>
     {#key $route + '-' + refreshTick}
       {#if current.config}
@@ -169,6 +185,8 @@
         <JournalEntryPage />
       {:else if current.upload}
         <ImportPage config={current.upload} />
+      {:else if current.more}
+        <NavList {groups} {pages} currentRoute={$route} {iconFor} />
       {:else}
         <Home
           {primaryBookId}

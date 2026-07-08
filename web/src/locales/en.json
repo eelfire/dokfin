@@ -1,6 +1,7 @@
 {
   "app.title": "DokFin",
   "nav.home": "Home",
+  "nav.more": "More",
   "nav.entity": "Entities",
   "nav.family": "Family",
   "nav.goal": "Goals",
