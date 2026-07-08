@@ -1,6 +1,6 @@
 # Web UX Redesign — Responsive Nav/Shell Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the always-visible 230px sidebar (which eats most of a phone screen — confirmed by an earlier mobile screenshot where activity titles truncated to "c.", "f.", "m.") with a responsive shell: bottom tabs + a full-page "More" menu on mobile, a sidebar with pinned quick actions on desktop. This was flagged as a baseline requirement during brainstorming ("both roughly equally" — phone and laptop), not a nice-to-have.
 
@@ -31,7 +31,7 @@
 - Consumes: `AddExpenseSheet`, `SplitBillSheet`, `ContributeSheet` (existing, from the guided-flows plan) — unchanged props.
 - Produces: `Home.svelte`'s new prop shape: `{ primaryBookId, onAddExpense, onSplitBill, onContribute }`.
 
-- [ ] **Step 1: Move the sheets and their state into `App.svelte`**
+- [x] **Step 1: Move the sheets and their state into `App.svelte`**
 
 In `web/src/App.svelte`, add to the imports:
 
@@ -73,7 +73,7 @@ After the `iconFor` function, before the `</script>` tag, add:
   }
 ```
 
-- [ ] **Step 2: Render the sheets once, outside the routed content**
+- [x] **Step 2: Render the sheets once, outside the routed content**
 
 Change:
 
@@ -97,7 +97,7 @@ Right after the closing `</main>` tag (still inside `.layout`), add:
   <ContributeSheet bind:open={contributeOpen} {onSaved} />
 ```
 
-- [ ] **Step 3: Pass the new props to `Home`**
+- [x] **Step 3: Pass the new props to `Home`**
 
 Change:
 
@@ -120,7 +120,7 @@ to:
       {/if}
 ```
 
-- [ ] **Step 4: Simplify `Home.svelte` to consume the new props**
+- [x] **Step 4: Simplify `Home.svelte` to consume the new props**
 
 In `web/src/lib/Home.svelte`, replace the whole `<script>` block with:
 
@@ -177,16 +177,16 @@ In `web/src/lib/Home.svelte`, replace the whole `<script>` block with:
 
 Then remove the now-unused `<AddExpenseSheet .../>`, `<SplitBillSheet .../>`, `<ContributeSheet .../>` lines from the markup below `<QuickActionGrid {actions} />` (they're rendered by `App.svelte` now) — everything else in the `<section>` markup (the `HeroStat`, the activity/allocation/snapshot `ListRow` blocks) stays exactly as it was.
 
-- [ ] **Step 5: Build and fix any errors**
+- [x] **Step 5: Build and fix any errors**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 6: Manual verification**
+- [x] **Step 6: Manual verification**
 
 Follow Task 5's browser verification for this specific change (don't duplicate it here) — this step exists so the task isn't marked done on a build pass alone; confirm Home still loads and a quick action still opens a sheet before moving to Task 2.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add web/src/App.svelte web/src/lib/Home.svelte
@@ -215,7 +215,7 @@ Pure refactor — same markup, same behavior, just pulled out so Task 3's mobile
 **Interfaces:**
 - Produces: `<NavList {groups} {pages} currentRoute={$route} {iconFor} />`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/NavList.svelte -->
@@ -243,7 +243,7 @@ Pure refactor — same markup, same behavior, just pulled out so Task 3's mobile
 </nav>
 ```
 
-- [ ] **Step 2: Use it in `App.svelte`'s existing `<aside>`**
+- [x] **Step 2: Use it in `App.svelte`'s existing `<aside>`**
 
 Change:
 
@@ -278,11 +278,11 @@ to:
 
 Add the import: `import NavList from './lib/NavList.svelte'`.
 
-- [ ] **Step 3: Build and verify no visual change**
+- [x] **Step 3: Build and verify no visual change**
 
 Run: `cd web && bun run build`, then check the sidebar at desktop width still renders identically (same grouped list, same active-route highlighting) — this is a pure extraction, any difference is a bug.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/lib/NavList.svelte web/src/App.svelte
@@ -304,7 +304,7 @@ reuses this instead of duplicating the grouped nav rendering."
 **Interfaces:**
 - Produces: a new `/more` route in `App.svelte`'s `pages` map, rendering `NavList` full-page.
 
-- [ ] **Step 1: Add the `nav.more` translation key**
+- [x] **Step 1: Add the `nav.more` translation key**
 
 `en.json`, next to `"nav.home"`:
 ```json
@@ -319,7 +319,7 @@ reuses this instead of duplicating the grouped nav rendering."
   "nav.more": "अधिक",
 ```
 
-- [ ] **Step 2: Add the `/more` route**
+- [x] **Step 2: Add the `/more` route**
 
 In `web/src/App.svelte`, add the import: `import { LayoutGrid } from 'lucide-svelte'` (alongside the existing `Home as HomeIcon, FilePlus2, Sparkles` import — add `LayoutGrid` to that same import line).
 
@@ -338,7 +338,7 @@ In the routing `{#if}` chain inside `<main>`, add a branch:
 
 (place it anywhere in the `{:else if}` chain before the final `{:else}<Home ... />{/if}`)
 
-- [ ] **Step 3: Add the bottom tab bar**
+- [x] **Step 3: Add the bottom tab bar**
 
 In `web/src/App.svelte`'s markup, right after the closing `</aside>` tag, add:
 
@@ -361,7 +361,7 @@ In `web/src/App.svelte`'s markup, right after the closing `</aside>` tag, add:
 
 Add `Wallet` to the existing lucide-svelte import line too.
 
-- [ ] **Step 4: Add the responsive CSS**
+- [x] **Step 4: Add the responsive CSS**
 
 In `web/src/app.css`, add at the end:
 
@@ -408,12 +408,12 @@ In `web/src/app.css`, add at the end:
 }
 ```
 
-- [ ] **Step 5: Build**
+- [x] **Step 5: Build**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/App.svelte web/src/app.css web/src/locales/en.json web/src/locales/gu.json web/src/locales/hi.json
@@ -437,7 +437,7 @@ the nav."
 **Interfaces:**
 - Consumes: the `addExpenseOpen`/`splitBillOpen`/`contributeOpen` setters already in scope from Task 1.
 
-- [ ] **Step 1: Add compact quick-action buttons above the sidebar's nav list**
+- [x] **Step 1: Add compact quick-action buttons above the sidebar's nav list**
 
 In `web/src/App.svelte`, change:
 
@@ -468,7 +468,7 @@ to:
 
 Add `ShoppingCart, Receipt, HandCoins` to the existing lucide-svelte import line in `App.svelte`.
 
-- [ ] **Step 2: Style it, and hide it on mobile (bottom tabs cover this need there)**
+- [x] **Step 2: Style it, and hide it on mobile (bottom tabs cover this need there)**
 
 In `web/src/app.css`, add:
 
@@ -503,12 +503,12 @@ In `web/src/app.css`, add:
 }
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/App.svelte web/src/app.css
@@ -524,7 +524,7 @@ tab bar covers the same need there."
 
 ### Task 5: Full browser verification
 
-- [ ] **Step 1: Build and launch against seeded demo data**
+- [x] **Step 1: Build and launch against seeded demo data**
 
 ```bash
 cd /home/eelfire/ouch/dokfin
@@ -534,7 +534,7 @@ cargo run -- -D /tmp/dokfin-shell-check.db config seed-demo --force
 cargo run -- -D /tmp/dokfin-shell-check.db serve --static-dir web/dist --port 5091
 ```
 
-- [ ] **Step 2: Verify mobile (480px width)**
+- [x] **Step 2: Verify mobile (480px width)**
 
 Screenshot `#/`. Confirm: sidebar is gone, a bottom tab bar (Home/Budget/More) is visible and fixed to the bottom, Home's content (hero, quick actions, activity) is no longer cramped/truncated the way the original mobile screenshot was.
 
@@ -544,21 +544,21 @@ Click "Budget" — confirm it navigates to `/budget`.
 
 Tap "Add Expense" from Home's quick-action grid — confirm the sheet still opens and can be submitted (reuse the same driving pattern as the guided-flows plan's Task 8, just at this viewport).
 
-- [ ] **Step 3: Verify desktop (1280px width)**
+- [x] **Step 3: Verify desktop (1280px width)**
 
 Screenshot `#/`. Confirm: sidebar is present, bottom tabs are gone, three small icon buttons sit above the nav list.
 
 Navigate to `#/chit` (a non-Home page). Click the sidebar's "Add Expense" icon button — confirm the sheet opens (this is the scenario Task 1's refactor exists for: the sheet must work even when Home isn't the mounted page). Fill it in and submit; confirm no console errors and the sheet closes.
 
-- [ ] **Step 4: Verify no console errors throughout, and check the refreshTick mechanism**
+- [x] **Step 4: Verify no console errors throughout, and check the refreshTick mechanism**
 
 While on `/budget` (a `DomainPage`-driven list), use the sidebar's "Contribute" quick action to add a budget contribution, then confirm `/budget`'s own displayed data reflects the change without a manual reload — this proves the `refreshTick` + `{#key}` remount mechanism (Task 1) actually works for pages other than Home, not just Home.
 
-- [ ] **Step 5: Regression-check a couple of pages, stop the server**
+- [x] **Step 5: Regression-check a couple of pages, stop the server**
 
 Navigate to `#/insurance`, `#/holding` — confirm no console errors. Kill the `cargo run -- serve` process from Step 1.
 
-- [ ] **Step 6: Run the Rust suite**
+- [x] **Step 6: Run the Rust suite**
 
 Run: `cargo test`
 Expected: all tests pass (no Rust changes in this plan).
