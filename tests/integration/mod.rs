@@ -1391,3 +1391,304 @@ fn test_backup_delete_not_found() {
     cmd.args(["backup", "delete", "/nonexistent/backup.db"]);
     cmd.assert().code(3);
 }
+
+#[test]
+fn test_config_seed_demo_networth() {
+    let dir = tempdir().unwrap();
+    let db_path = test_db_path(&dir);
+
+    let mut cmd = Command::cargo_bin("dokfin").unwrap();
+    cmd.arg("-D").arg(db_path.to_str().unwrap());
+    cmd.args(["config", "seed-demo", "--force"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("Demo database loaded"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["report", "networth", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["net_worth"].as_f64().unwrap() > 0.0);
+    assert!(report["total_assets"].as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn test_budget_contribute_on_fresh_db() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args([
+            "budget", "create",
+            "--id", "budget-wedding",
+            "--name", "Priya Wedding",
+            "--period-type", "event",
+            "--total", "1500000",
+            "--start-date", "2023-01-01",
+        ])
+        .assert()
+        .success();
+
+    dokfin(&dir)
+        .args([
+            "budget", "contribute",
+            "--budget-id", "budget-wedding",
+            "--contributor", "entity-bhupendra",
+            "--amount", "1000000",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Contribution recorded"));
+}
+
+#[test]
+fn test_expense_split_create_and_settle() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args([
+            "expense", "create",
+            "--id", "split-goa",
+            "--name", "Goa Trip",
+            "--total", "12000",
+            "--paid-by", "Jay",
+            "--date", "2025-05-01",
+            "--member", "Jay:4000",
+            "--member", "Priya:4000",
+            "--member", "Rina:4000",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Expense split created"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["expense", "show", "split-goa", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let lines: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(lines.len(), 3);
+
+    dokfin(&dir)
+        .args(["expense", "settle", "split-goa"])
+        .assert()
+        .success();
+}
+
+#[test]
+fn test_chit_create_member_auction() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args([
+            "chit", "create",
+            "--id", "chit-shah",
+            "--name", "Shah Chit",
+            "--monthly-amount", "5000",
+            "--total-members", "20",
+            "--total-months", "20",
+            "--start-date", "2024-01-01",
+        ])
+        .assert()
+        .success();
+
+    dokfin(&dir)
+        .args([
+            "chit", "add-member", "chit-shah",
+            "--name", "Bhupendra",
+            "--contribution", "5000",
+        ])
+        .assert()
+        .success();
+
+    dokfin(&dir)
+        .args([
+            "chit", "auction", "chit-shah",
+            "--month", "1",
+            "--winner", "Vipul",
+            "--bid", "45000",
+            "--dividend", "250",
+        ])
+        .assert()
+        .success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "auctions", "chit-shah", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let auctions: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(auctions.len(), 1);
+    assert_eq!(auctions[0]["winner_name"], "Vipul");
+}
+
+#[test]
+fn test_budget_contribute_summary() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args([
+            "budget", "create",
+            "--id", "budget-wedding",
+            "--name", "Wedding",
+            "--period-type", "event",
+            "--total", "1500000",
+            "--start-date", "2023-01-01",
+        ])
+        .assert()
+        .success();
+
+    for (who, amt) in [("entity-bhupendra", "1000000"), ("entity-vipul", "350000")] {
+        dokfin(&dir)
+            .args([
+                "budget", "contribute",
+                "--budget-id", "budget-wedding",
+                "--contributor", who,
+                "--amount", amt,
+            ])
+            .assert()
+            .success();
+    }
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "contributions", "budget-wedding", "--format", "json"]);
+    cmd.assert().success();
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&cmd.output().unwrap().stdout).unwrap();
+    assert_eq!(rows.len(), 2);
+    let total: f64 = rows.iter().filter_map(|r| r["amount"].as_f64()).sum();
+    assert_eq!(total, 1350000.0);
+}
+
+#[test]
+fn test_asset_pledge_add_and_list() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args([
+            "entity", "create",
+            "--id", "entity-test",
+            "--name", "Test User",
+            "--type", "individual",
+        ])
+        .assert()
+        .success();
+
+    let db_path = test_db_path(&dir);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute(
+        "INSERT INTO loans (id, entity_id, type, lender, principal, rate_pa, tenure_months, start_date, emi, remaining_principal, status) \
+         VALUES ('loan-gold', 'entity-test', 'gold', 'BOB', 500000.0, 12.0, 24, '2024-01-01', 23500.0, 500000.0, 'active')",
+        [],
+    )
+    .unwrap();
+
+    dokfin(&dir)
+        .args([
+            "portfolio", "pledge", "add",
+            "--loan-id", "loan-gold",
+            "--asset-type", "gold",
+            "--asset-id", "gold-bangles-120g",
+            "--description", "Kokila wedding bangles pledged",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Pledge pledge-"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "pledge", "list"]);
+    cmd.assert().success();
+    let stdout = String::from_utf8(cmd.output().unwrap().stdout).unwrap();
+    let rows: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["asset_type"], "gold");
+}
+
+#[test]
+fn test_cross_book_list_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    dokfin(&dir)
+        .args(["ledger", "book", "create", "--id", "book-a", "--name", "Book A"])
+        .assert()
+        .success();
+    dokfin(&dir)
+        .args(["ledger", "book", "create", "--id", "book-b", "--name", "Book B"])
+        .assert()
+        .success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "entry", "cross-book"]);
+    cmd.assert().success();
+    let stdout = String::from_utf8(cmd.output().unwrap().stdout).unwrap();
+    let rows: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert!(rows.as_array().unwrap().is_empty());
+}
+
+#[test]
+fn test_serve_exec_and_schema() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+    let port = 58234;
+
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_dokfin"))
+        .arg("-D").arg(test_db_path(&dir).to_str().unwrap())
+        .arg("serve").arg("--port").arg(port.to_string())
+        .spawn().unwrap();
+
+    let base = format!("http://127.0.0.1:{port}");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        if ureq::get(&format!("{base}/api/schema")).call().is_ok() {
+            break;
+        }
+        if std::time::Instant::now() > deadline {
+            child.kill().ok();
+            panic!("dokfin serve did not become ready in time");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+
+    let create_body = ureq::post(&format!("{base}/api/exec"))
+        .send_json(serde_json::json!({"args": ["entity", "create", "--id", "srv-e1", "--name", "Srv Test", "--type", "individual"]}))
+        .unwrap()
+        .into_string()
+        .unwrap();
+    assert!(create_body.contains("created successfully"));
+
+    let list: serde_json::Value = ureq::post(&format!("{base}/api/exec"))
+        .send_json(serde_json::json!({"args": ["entity", "list"]}))
+        .unwrap()
+        .into_json()
+        .unwrap();
+    assert_eq!(list[0]["id"], "srv-e1");
+
+    let schema: serde_json::Value = ureq::get(&format!("{base}/api/schema")).call().unwrap().into_json().unwrap();
+    assert_eq!(schema["name"], "dokfin");
+    assert!(schema["subcommands"].as_array().unwrap().iter().any(|s| s["name"] == "entity"));
+
+    // /api/upload: hand-build a multipart body since ureq has no multipart helper.
+    let csv = "Date,Description,Amount,Balance\n2025-04-01,Employee Contribution,5000,50000\n2025-04-01,Employer Contribution,5000,55000\n";
+    let boundary = "dokfintestboundary";
+    let mut body = Vec::new();
+    body.extend_from_slice(format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"args\"\r\n\r\n{}\r\n",
+        serde_json::to_string(&["sync", "epfo"]).unwrap()
+    ).as_bytes());
+    body.extend_from_slice(format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"passbook.csv\"\r\nContent-Type: text/csv\r\n\r\n{csv}\r\n"
+    ).as_bytes());
+    body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+
+    let upload: serde_json::Value = ureq::post(&format!("{base}/api/upload"))
+        .set("content-type", &format!("multipart/form-data; boundary={boundary}"))
+        .send_bytes(&body)
+        .unwrap()
+        .into_json()
+        .unwrap();
+    assert_eq!(upload["transactions"], 2);
+    assert_eq!(upload["total_employee_contribution"], 5000.0);
+
+    child.kill().ok();
+}
