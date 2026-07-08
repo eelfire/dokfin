@@ -1,7 +1,11 @@
 <script>
   import { t, locale, locales } from './lib/i18n'
   import { route } from './lib/router'
+  import { exec } from './lib/api'
   import Home from './lib/Home.svelte'
+  import AddExpenseSheet from './lib/AddExpenseSheet.svelte'
+  import SplitBillSheet from './lib/SplitBillSheet.svelte'
+  import ContributeSheet from './lib/ContributeSheet.svelte'
   import DomainPage from './lib/DomainPage.svelte'
   import CalculatorPage from './lib/CalculatorPage.svelte'
   import DetailPage from './lib/DetailPage.svelte'
@@ -107,6 +111,33 @@
     const p = pages[path]
     return p.icon ?? p.config?.icon ?? p.calc?.icon ?? p.detail?.icon ?? p.upload?.icon
   }
+
+  let primaryBookId = $state('')
+  let addExpenseOpen = $state(false)
+  let splitBillOpen = $state(false)
+  let contributeOpen = $state(false)
+  let refreshTick = $state(0)
+
+  // Resolved once at startup, independent of routing, so sidebar quick actions
+  // work from any page — not just Home. "Most active book" mirrors what Home's
+  // activity feed shows; a book switcher is out of scope (see the foundation plan).
+  async function resolvePrimaryBook() {
+    const books = await exec(['ledger', 'book', 'list']).catch(() => [])
+    if (!Array.isArray(books) || !books.length) return
+    const perBook = await Promise.all(
+      books.map((b) => exec(['ledger', 'entry', 'list', '--book', b.id]).catch(() => []))
+    )
+    let bestIdx = 0
+    for (let i = 1; i < perBook.length; i++) {
+      if ((perBook[i]?.length ?? 0) > (perBook[bestIdx]?.length ?? 0)) bestIdx = i
+    }
+    primaryBookId = books[bestIdx].id
+  }
+  resolvePrimaryBook()
+
+  function onSaved() {
+    refreshTick += 1
+  }
 </script>
 
 <div class="layout">
@@ -139,7 +170,7 @@
   </aside>
 
   <main>
-    {#key $route}
+    {#key $route + '-' + refreshTick}
       {#if current.config}
         <DomainPage config={current.config} />
       {:else if current.setup}
@@ -153,8 +184,17 @@
       {:else if current.upload}
         <ImportPage config={current.upload} />
       {:else}
-        <Home />
+        <Home
+          {primaryBookId}
+          onAddExpense={() => { addExpenseOpen = true }}
+          onSplitBill={() => { splitBillOpen = true }}
+          onContribute={() => { contributeOpen = true }}
+        />
       {/if}
     {/key}
   </main>
+
+  <AddExpenseSheet bind:open={addExpenseOpen} bookId={primaryBookId} {onSaved} />
+  <SplitBillSheet bind:open={splitBillOpen} {onSaved} />
+  <ContributeSheet bind:open={contributeOpen} {onSaved} />
 </div>
