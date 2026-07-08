@@ -1,82 +1,116 @@
 <script>
   import { t, locale } from './i18n'
   import { exec } from './api'
-  import { Wallet, TrendingUp, TrendingDown } from 'lucide-svelte'
+  import { money } from './format.js'
+  import HeroStat from './HeroStat.svelte'
+  import QuickActionGrid from './QuickActionGrid.svelte'
+  import ListRow from './ListRow.svelte'
+  import { ShoppingCart, Receipt, HandCoins, Wallet } from 'lucide-svelte'
 
   let report = $state(null)
   let allocation = $state({})
   let snapshots = $state([])
+  let activity = $state([])
   let error = $state('')
+
+  const actions = [
+    { icon: ShoppingCart, iconBg: 'var(--accent-expense-bg)', iconColor: 'var(--accent-expense)', labelKey: 'home.quick_add_expense', href: '/journal-entry' },
+    { icon: Receipt, iconBg: 'var(--accent-split-bg)', iconColor: 'var(--accent-split)', labelKey: 'home.quick_split', href: '/expense' },
+    { icon: HandCoins, iconBg: 'var(--accent-contribute-bg)', iconColor: 'var(--accent-contribute)', labelKey: 'home.quick_contribute', href: '/budget-contribute' },
+    { icon: Wallet, iconBg: 'var(--accent-budget-bg)', iconColor: 'var(--accent-budget)', labelKey: 'home.quick_budget', href: '/budget' },
+  ]
 
   async function load() {
     try {
-      const [nw, alloc, history] = await Promise.all([
+      const [nw, alloc, history, books] = await Promise.all([
         exec(['report', 'networth']),
         exec(['report', 'allocation']),
         exec(['snapshot', 'history', '--limit', '5']),
+        exec(['ledger', 'book', 'list']),
       ])
       report = nw
       allocation = alloc?.allocation ?? {}
       snapshots = Array.isArray(history) ? history : []
+
+      // ponytail: activity feed uses the family's first book — correct for the
+      // common single-family setup; a book switcher is out of scope here.
+      const firstBook = Array.isArray(books) && books.length ? books[0] : null
+      if (firstBook) {
+        const entries = await exec(['ledger', 'entry', 'list', '--book', firstBook.id])
+        activity = Array.isArray(entries) ? entries.slice(0, 8) : []
+      }
     } catch (e) {
       error = e.message
     }
-  }
-
-  const intlLocale = { en: 'en-IN', gu: 'gu-IN', hi: 'hi-IN' }
-
-  function money(n) {
-    return new Intl.NumberFormat(intlLocale[$locale] ?? 'en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n ?? 0)
   }
 
   load()
 </script>
 
 <section>
-  <h2 class="page-header"><Wallet size={22} aria-hidden="true" /> {$t('home.title')}</h2>
+  <h2 class="page-header">{$t('home.title')}</h2>
 
   {#if error}
     <p class="error">{error}</p>
     <p><a href="#/setup">{$t('setup.title')}</a></p>
   {:else if report}
-    <article class="hero-stat">
-      <span class="stat-label">{$t('home.net_worth')}</span>
-      <span class="stat-value">{money(report.net_worth)}</span>
-    </article>
+    <HeroStat
+      label={$t('home.net_worth')}
+      value={money(report.net_worth, $locale)}
+      subs={[
+        { label: $t('home.total_assets'), value: money(report.total_assets, $locale), tone: 'positive' },
+        { label: $t('home.total_liabilities'), value: money(report.total_liabilities, $locale), tone: 'negative' },
+      ]}
+    />
 
-    <div class="grid">
-      <article class="stat-card stat-positive">
-        <TrendingUp size={20} aria-hidden="true" />
-        <span class="stat-label">{$t('home.total_assets')}</span>
-        <span class="stat-value-sm">{money(report.total_assets)}</span>
-      </article>
-      <article class="stat-card stat-negative">
-        <TrendingDown size={20} aria-hidden="true" />
-        <span class="stat-label">{$t('home.total_liabilities')}</span>
-        <span class="stat-value-sm">{money(report.total_liabilities)}</span>
-      </article>
-    </div>
+    <QuickActionGrid {actions} />
 
     {#if report.net_worth === 0}
       <p><a href="#/setup">{$t('setup.title')}</a></p>
     {/if}
 
+    <h3>{$t('home.recent_activity')}</h3>
+    {#if activity.length}
+      {#each activity as e (e.id)}
+        <ListRow
+          icon={ShoppingCart}
+          iconBg="var(--accent-expense-bg)"
+          iconColor="var(--accent-expense)"
+          title={e.narration}
+          subtitle={e.date}
+          value={money(e.total_amount, $locale)}
+        />
+      {/each}
+    {:else}
+      <p class="muted">{$t('common.empty')}</p>
+    {/if}
+
     {#if Object.keys(allocation).length}
       <h3>{$t('home.allocation')}</h3>
-      <ul class="allocation-list">
-        {#each Object.entries(allocation) as [key, val] (key)}
-          <li><span>{key.replace(/_/g, ' ')}</span> <span>{money(val.value)} ({val.percent}%)</span></li>
-        {/each}
-      </ul>
+      {#each Object.entries(allocation) as [key, val] (key)}
+        <ListRow
+          icon={Wallet}
+          iconBg="var(--accent-invest-bg)"
+          iconColor="var(--accent-invest)"
+          title={key.replace(/_/g, ' ')}
+          value="{money(val.value, $locale)} ({val.percent}%)"
+        />
+      {/each}
     {/if}
 
     {#if snapshots.length}
       <h3>{$t('home.snapshot_history')}</h3>
-      <ul>
-        {#each snapshots as s (s.id ?? s.taken_at)}
-          <li>{s.date ?? s.taken_at}: {money(s.net_worth)} {#if s.growth_pct != null}({s.growth_pct}%){/if}</li>
-        {/each}
-      </ul>
+      {#each snapshots as s (s.id ?? s.taken_at)}
+        <ListRow
+          icon={Wallet}
+          iconBg="var(--neutral-50)"
+          iconColor="var(--neutral-500)"
+          title={money(s.net_worth, $locale)}
+          subtitle={s.date ?? s.taken_at}
+          value={s.growth_pct != null ? `${s.growth_pct}%` : ''}
+          valueColor={s.growth_pct >= 0 ? 'var(--positive)' : 'var(--negative)'}
+        />
+      {/each}
     {/if}
   {:else}
     <p>{$t('common.loading')}</p>
