@@ -3,6 +3,7 @@
   import { route } from './lib/router'
   import { exec } from './lib/api'
   import Home from './lib/Home.svelte'
+  import NavList from './lib/NavList.svelte'
   import AddExpenseSheet from './lib/AddExpenseSheet.svelte'
   import SplitBillSheet from './lib/SplitBillSheet.svelte'
   import ContributeSheet from './lib/ContributeSheet.svelte'
@@ -151,22 +152,7 @@
   </header>
 
   <aside>
-    <nav>
-      {#each groups as g (g.labelKey ?? 'home')}
-        {#if g.labelKey}<small>{$t(g.labelKey)}</small>{/if}
-        <ul>
-          {#each g.paths as path (path)}
-            {@const Icon = iconFor(path)}
-            <li>
-              <a href={`#${path}`} aria-current={$route === path ? 'page' : undefined}>
-                {#if Icon}<Icon size={16} aria-hidden="true" />{/if}
-                <span>{$t(pages[path].navKey)}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {/each}
-    </nav>
+    <NavList {groups} {pages} currentRoute={$route} {iconFor} />
   </aside>
 
   <main>
