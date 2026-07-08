@@ -5,16 +5,19 @@
   import HeroStat from './HeroStat.svelte'
   import QuickActionGrid from './QuickActionGrid.svelte'
   import ListRow from './ListRow.svelte'
+  import AddExpenseSheet from './AddExpenseSheet.svelte'
   import { ShoppingCart, Receipt, HandCoins, Wallet } from 'lucide-svelte'
 
   let report = $state(null)
   let allocation = $state({})
   let snapshots = $state([])
   let activity = $state([])
+  let primaryBookId = $state('')
+  let addExpenseOpen = $state(false)
   let error = $state('')
 
   const actions = [
-    { icon: ShoppingCart, iconBg: 'var(--accent-expense-bg)', iconColor: 'var(--accent-expense)', labelKey: 'home.quick_add_expense', href: '/journal-entry' },
+    { icon: ShoppingCart, iconBg: 'var(--accent-expense-bg)', iconColor: 'var(--accent-expense)', labelKey: 'home.quick_add_expense', onClick: () => { addExpenseOpen = true } },
     { icon: Receipt, iconBg: 'var(--accent-split-bg)', iconColor: 'var(--accent-split)', labelKey: 'home.quick_split', href: '/expense' },
     { icon: HandCoins, iconBg: 'var(--accent-contribute-bg)', iconColor: 'var(--accent-contribute)', labelKey: 'home.quick_contribute', href: '/budget-contribute' },
     { icon: Wallet, iconBg: 'var(--accent-budget-bg)', iconColor: 'var(--accent-budget)', labelKey: 'home.quick_budget', href: '/budget' },
@@ -42,11 +45,12 @@
         const perBook = await Promise.all(
           books.map((b) => exec(['ledger', 'entry', 'list', '--book', b.id]).catch(() => []))
         )
-        const withActivity = perBook.filter((entries) => Array.isArray(entries) && entries.length)
-        const best = withActivity.length
-          ? withActivity.reduce((a, b) => (b.length > a.length ? b : a))
-          : (perBook[0] ?? [])
-        activity = best.slice(0, 8)
+        let bestIdx = 0
+        for (let i = 1; i < perBook.length; i++) {
+          if ((perBook[i]?.length ?? 0) > (perBook[bestIdx]?.length ?? 0)) bestIdx = i
+        }
+        activity = (perBook[bestIdx] ?? []).slice(0, 8)
+        primaryBookId = books[bestIdx].id
       }
     } catch (e) {
       error = e.message
@@ -73,6 +77,7 @@
     />
 
     <QuickActionGrid {actions} />
+    <AddExpenseSheet bind:open={addExpenseOpen} bookId={primaryBookId} onSaved={load} />
 
     {#if report.net_worth === 0}
       <p><a href="#/setup">{$t('setup.title')}</a></p>

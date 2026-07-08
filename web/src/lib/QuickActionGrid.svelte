@@ -6,9 +6,9 @@
 </script>
 
 <div class="quick-action-grid">
-  {#each actions as a (a.href)}
+  {#each actions as a (a.labelKey)}
     {@const Icon = a.icon}
-    <button type="button" class="quick-action" onclick={() => navigate(a.href)}>
+    <button type="button" class="quick-action" onclick={() => a.onClick ? a.onClick() : navigate(a.href)}>
       <span class="quick-action-icon" style="background:{a.iconBg}">
         <Icon size={22} strokeWidth={2} color={a.iconColor} aria-hidden="true" />
       </span>
