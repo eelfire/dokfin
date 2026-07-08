@@ -98,8 +98,9 @@ Status badges (won/defaulted/settled/pending) reuse `--positive`/`--negative`/ne
 - Maps to the existing `expense create` (id auto-generated via the same slug pattern `SetupPage.svelte` already uses, not typed by the user) + one `expense contribute`-equivalent line per selected member. **No backend changes required.**
 
 **3. Contribute** (quick action → `BottomSheet`)
-- Which pot (`ChipPicker` over the family's chit funds + budgets, fetched live), Amount, When.
-- Maps to existing `budget contribute` or `chit auction`/member-payment commands depending on pot type — routing decided by which list the picked pot came from.
+- Which pot (`ChipPicker` over the family's budgets, via `budget list`), Amount, When.
+- Maps to existing `budget contribute --budget-id <id> --contributor <name> --amount <amt>`. **No backend changes required.**
+- Scoped to budget pots only. Chit funds were in the original brainstorm but don't map to anything today: `chit` only has `create`/`add-member`/`auction` — there's no "record this month's installment" command, and the schema doesn't track per-month payment history (`chit_members.status` is just active/won/defaulted). Adding that is a real feature, not a UI change, so it's out of scope here — chit funds stay on the Tier 2 systematic-upgrade path (`ListRow` instead of a table, same as today's create/add-member/auction forms) rather than getting a guided Contribute flow.
 
 **4. Check Budget / Home status**
 - Not a form — the Home dashboard itself (hero stat + activity feed) plus a dedicated Budget page using `ListRow` for budget-vs-actual per category, replacing today's raw table.
