@@ -207,20 +207,6 @@ pub fn list_by_tag(conn: &Connection, tag: &str) -> anyhow::Result<Vec<Document>
     Ok(docs)
 }
 
-pub fn add_reminder(
-    conn: &Connection,
-    document_id: &str,
-    reminder_type: &str,
-    due_date: &str,
-) -> anyhow::Result<i64> {
-    conn.execute(
-        "INSERT INTO document_reminders (document_id, reminder_type, due_date) VALUES (?1, ?2, ?3)",
-        params![document_id, reminder_type, due_date],
-    )
-    .context("Failed to add reminder")?;
-    Ok(conn.last_insert_rowid())
-}
-
 pub fn upcoming_reminders(conn: &Connection, _days: i64) -> anyhow::Result<Vec<DocumentReminder>> {
     let mut stmt = conn.prepare(
         "SELECT id, document_id, reminder_type, due_date, notified \

@@ -12,7 +12,6 @@ pub mod property;
 pub mod family;
 pub mod document;
 pub mod budget;
-pub mod invoice;
 pub mod goal;
 pub mod ppf;
 pub mod snapshot;

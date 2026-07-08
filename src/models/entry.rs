@@ -11,26 +11,6 @@ pub struct Entry {
 }
 
 #[derive(Debug, Serialize)]
-pub struct EntryWithLines {
-    pub id: i64,
-    pub book_id: String,
-    pub date: String,
-    pub narration: String,
-    pub is_reversal: bool,
-    pub lines: Vec<EntryLine>,
-    pub created_at: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct EntryLine {
-    pub id: i64,
-    pub account_id: String,
-    pub amount: f64,
-    pub side: String,
-    pub tds_section: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
 pub struct EntrySummary {
     pub id: i64,
     pub book_id: String,
@@ -92,43 +72,4 @@ pub fn list_by_book(
     };
 
     Ok(rows)
-}
-
-pub fn get_entry_with_lines(conn: &Connection, entry_id: i64) -> anyhow::Result<EntryWithLines> {
-    let entry = conn.query_row(
-        "SELECT id, book_id, date, narration, is_reversal, created_at FROM entries WHERE id = ?1",
-        params![entry_id],
-        |row| {
-            Ok(EntryWithLines {
-                id: row.get(0)?,
-                book_id: row.get(1)?,
-                date: row.get(2)?,
-                narration: row.get(3)?,
-                is_reversal: row.get(4)?,
-                lines: Vec::new(),
-                created_at: row.get(5)?,
-            })
-        },
-    )?;
-
-    let mut line_stmt = conn.prepare(
-        "SELECT id, account_id, amount, side, tds_section FROM entry_lines WHERE entry_id = ?1",
-    )?;
-
-    let lines = line_stmt
-        .query_map(params![entry_id], |row| {
-            Ok(EntryLine {
-                id: row.get(0)?,
-                account_id: row.get(1)?,
-                amount: row.get(2)?,
-                side: row.get(3)?,
-                tds_section: row.get(4)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(EntryWithLines {
-        lines,
-        ..entry
-    })
 }
