@@ -68,20 +68,19 @@ pub struct TdsArgs {
     pub fy: String,
 }
 
-pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         TaxSubCmd::CapitalGains(args) => {
             let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
             let summary = models::tax::compute_capital_gains(conn, &fy_start, &fy_end, None)?;
-            format.write_raw_json(&mut stdout, &serde_json::to_value(&summary)?)?;
+            format.write_raw_json(out, &serde_json::to_value(&summary)?)?;
         }
         TaxSubCmd::Itr(itr_cmd) => match itr_cmd.subcommand {
             ItrSubCmd::Estimate(args) => {
                 let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
                 let estimate = models::tax::compute_itr(conn, &args.fy, &fy_start, &fy_end, None)?;
-                format.write_raw_json(&mut stdout, &serde_json::to_value(&estimate)?)?;
+                format.write_raw_json(out, &serde_json::to_value(&estimate)?)?;
             }
         },
         TaxSubCmd::Check80c(args) => {
@@ -96,7 +95,7 @@ pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 "remaining": (limit - total).max(0.0),
                 "limit": limit,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         TaxSubCmd::Check80d(args) => {
             let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
@@ -105,13 +104,13 @@ pub fn run(cmd: TaxSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 "fy": args.fy,
                 "deduction_80d": total,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         TaxSubCmd::Tds(args) => {
             let (fy_start, fy_end) = models::tax::parse_fy(&args.fy)?;
             let tds_list = models::tax::compute_tds(conn, &fy_start, &fy_end)?;
             let result = serde_json::json!({ "tds_entries": tds_list });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())

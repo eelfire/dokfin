@@ -19,6 +19,7 @@ pub mod backup;
 pub mod sip;
 pub mod chit;
 pub mod expense;
+pub mod serve;
 
 use clap::{Parser, Subcommand};
 use crate::core::output::OutputFormat;
@@ -32,12 +33,6 @@ pub struct Cli {
 
     #[arg(short = 'f', long = "format", global = true, default_value = "json")]
     pub format: String,
-
-    #[arg(short = 'o', long = "output", global = true)]
-    pub output_file: Option<String>,
-
-    #[arg(short = 'v', long = "verbose", global = true, action = clap::ArgAction::Count)]
-    pub verbose: u8,
 
     #[arg(short = 'D', long = "db", global = true)]
     pub db_path: Option<String>,
@@ -113,4 +108,41 @@ pub enum Commands {
 
     #[command(about = "Expense splits and settlement")]
     Expense(expense::ExpenseCmd),
+
+    #[command(about = "Run the web server (API + static frontend)")]
+    Serve(serve::ServeArgs),
+}
+
+/// Runs a parsed command against `conn`, writing output to `out`. Shared by the CLI
+/// binary and `dokfin serve` so both surfaces enforce identical validation/invariants.
+pub fn dispatch(
+    command: Commands,
+    format: &OutputFormat,
+    conn: &rusqlite::Connection,
+    out: &mut dyn std::io::Write,
+) -> anyhow::Result<()> {
+    match command {
+        Commands::Entity(cmd) => entity::run(cmd.subcommand, format, conn, out),
+        Commands::Config(cmd) => config::run(cmd.subcommand, format, out),
+        Commands::Family(cmd) => family::run(cmd.subcommand, format, conn, out),
+        Commands::Ledger(cmd) => ledger::run(cmd.subcommand, format, conn, out),
+        Commands::Portfolio(cmd) => portfolio::run(cmd.subcommand, format, conn, out),
+        Commands::Report(cmd) => report::run(cmd.subcommand, format, conn, out),
+        Commands::Docs(cmd) => docs::run(cmd.subcommand, format, conn, out),
+        Commands::Sync(cmd) => sync::run(cmd.subcommand, format, conn, out),
+        Commands::Loan(cmd) => loan::run(cmd.subcommand, format, conn, out),
+        Commands::Insurance(cmd) => insurance::run(cmd.subcommand, format, conn, out),
+        Commands::Goal(cmd) => goal::run(cmd.subcommand, format, conn, out),
+        Commands::Realestate(cmd) => realestate::run(cmd.subcommand, format, conn, out),
+        Commands::Tax(cmd) => tax::run(cmd.subcommand, format, conn, out),
+        Commands::Budget(cmd) => budget::run(cmd.subcommand, format, conn, out),
+        Commands::Invoice(cmd) => invoice::run(cmd.subcommand, format, conn, out),
+        Commands::Snapshot(cmd) => snapshot::run(cmd.subcommand, format, conn, out),
+        Commands::Retirement(cmd) => retirement::run(cmd.subcommand, format, conn, out),
+        Commands::Backup(cmd) => backup::run(cmd.subcommand, format, conn, out),
+        Commands::Sip(cmd) => sip::run(cmd.subcommand, format, conn, out),
+        Commands::Chit(cmd) => chit::run(cmd.subcommand, format, conn, out),
+        Commands::Expense(cmd) => expense::run(cmd.subcommand, format, conn, out),
+        Commands::Serve(_) => unreachable!("Commands::Serve is handled in main.rs before dispatch"),
+    }
 }

@@ -63,8 +63,7 @@ pub struct SnapshotDeleteArgs {
     pub id: i64,
 }
 
-pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         SnapshotSubCmd::Take(args) => {
@@ -84,7 +83,7 @@ pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connecti
             )?;
 
             let snapshot = models::snapshot::get(conn, id)?;
-            let out = serde_json::json!({
+            let snap_json = serde_json::json!({
                 "id": snapshot.id,
                 "taken_at": snapshot.taken_at,
                 "label": snapshot.label,
@@ -93,15 +92,15 @@ pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connecti
                 "net_worth": snapshot.net_worth,
                 "breakdown": serde_json::from_str::<serde_json::Value>(&snapshot.breakdown).unwrap_or_default(),
             });
-            format.write_raw_json(&mut stdout, &out)?;
+            format.write_raw_json(out, &snap_json)?;
         }
         SnapshotSubCmd::List(args) => {
             let snapshots = models::snapshot::list_all(conn, Some(args.limit))?;
-            format.write(&mut stdout, &snapshots, None)?;
+            format.write(out, &snapshots)?;
         }
         SnapshotSubCmd::Get(args) => {
             let snapshot = models::snapshot::get(conn, args.id)?;
-            let out = serde_json::json!({
+            let snap_json = serde_json::json!({
                 "id": snapshot.id,
                 "taken_at": snapshot.taken_at,
                 "label": snapshot.label,
@@ -110,7 +109,7 @@ pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connecti
                 "net_worth": snapshot.net_worth,
                 "breakdown": serde_json::from_str::<serde_json::Value>(&snapshot.breakdown).unwrap_or_default(),
             });
-            format.write_raw_json(&mut stdout, &out)?;
+            format.write_raw_json(out, &snap_json)?;
         }
         SnapshotSubCmd::History(args) => {
             let snapshots = models::snapshot::list_all(conn, Some(args.limit))?;
@@ -141,7 +140,7 @@ pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connecti
                 result.push(item);
             }
 
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(result))?;
+            format.write_raw_json(out, &serde_json::Value::Array(result))?;
         }
         SnapshotSubCmd::Delta(args) => {
             let s1 = models::snapshot::get(conn, args.id1)?;
@@ -208,11 +207,11 @@ pub fn run(cmd: SnapshotSubCmd, format: &OutputFormat, conn: &rusqlite::Connecti
                 }
             });
 
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         SnapshotSubCmd::Delete(args) => {
             models::snapshot::delete(conn, args.id)?;
-            format.write_message(&mut stdout, &format!("Snapshot {} deleted", args.id))?;
+            format.write_message(out, &format!("Snapshot {} deleted", args.id))?;
         }
     }
     Ok(())

@@ -29,8 +29,7 @@ pub struct ZerodhaImportArgs {
     pub file: String,
 }
 
-pub fn run(cmd: SyncSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: SyncSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         SyncSubCmd::Zerodha(args) => {
@@ -65,7 +64,7 @@ pub fn run(cmd: SyncSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                 imported += 1;
             }
             format.write_message(
-                &mut stdout,
+                out,
                 &format!("Imported {imported} trades successfully"),
             )?;
         }
@@ -82,7 +81,7 @@ pub fn run(cmd: SyncSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                     .map(|t| t.amount).sum::<f64>(),
                 "current_balance": transactions.last().map(|t| t.balance).unwrap_or(0.0),
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())

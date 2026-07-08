@@ -57,8 +57,7 @@ pub struct FamilyStatusArgs {
     pub status: String,
 }
 
-pub fn run(cmd: FamilySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: FamilySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         FamilySubCmd::Create(args) => {
@@ -73,19 +72,19 @@ pub fn run(cmd: FamilySubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                 created_at: None,
             };
             models::family::create(conn, &member)?;
-            format.write_message(&mut stdout, "Family member created successfully")?;
+            format.write_message(out, "Family member created successfully")?;
         }
         FamilySubCmd::List => {
             let members = models::family::list_all(conn)?;
-            format.write(&mut stdout, &members, None)?;
+            format.write(out, &members)?;
         }
         FamilySubCmd::Get(args) => {
             let member = models::family::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &member)?;
+            format.write_single(out, &member)?;
         }
         FamilySubCmd::Status(args) => {
             models::family::update_status(conn, &args.id, &args.status)?;
-            format.write_message(&mut stdout, "Family member status updated")?;
+            format.write_message(out, "Family member status updated")?;
         }
     }
     Ok(())

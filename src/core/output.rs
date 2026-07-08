@@ -19,16 +19,11 @@ impl OutputFormat {
         }
     }
 
-    pub fn write<T: Serialize>(
-        &self,
-        writer: &mut dyn Write,
-        data: &[T],
-        columns: Option<Vec<&str>>,
-    ) -> anyhow::Result<()> {
+    pub fn write<T: Serialize>(&self, writer: &mut dyn Write, data: &[T]) -> anyhow::Result<()> {
         match self {
             OutputFormat::Json => write_json(writer, data),
             OutputFormat::Csv => write_csv(writer, data),
-            OutputFormat::Table => write_table(writer, data, columns),
+            OutputFormat::Table => write_table(writer, data),
         }
     }
 
@@ -125,11 +120,7 @@ fn write_csv<T: Serialize>(writer: &mut dyn Write, data: &[T]) -> anyhow::Result
     Ok(())
 }
 
-fn write_table<T: Serialize>(
-    writer: &mut dyn Write,
-    data: &[T],
-    columns: Option<Vec<&str>>,
-) -> anyhow::Result<()> {
+fn write_table<T: Serialize>(writer: &mut dyn Write, data: &[T]) -> anyhow::Result<()> {
     if data.is_empty() {
         return Ok(());
     }
@@ -139,7 +130,6 @@ fn write_table<T: Serialize>(
         .collect::<Result<_, _>>()?;
 
     write_json_table(writer, &json_data)?;
-    let _ = columns;
     Ok(())
 }
 

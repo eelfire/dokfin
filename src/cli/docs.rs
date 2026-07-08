@@ -64,8 +64,7 @@ pub struct DocsRemindersArgs {
     pub days: i64,
 }
 
-pub fn run(cmd: DocsSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: DocsSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         DocsSubCmd::Add(args) => {
@@ -81,7 +80,7 @@ pub fn run(cmd: DocsSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                 created_at: None,
             };
             models::document::create(conn, &doc)?;
-            format.write_message(&mut stdout, "Document added successfully")?;
+            format.write_message(out, "Document added successfully")?;
         }
         DocsSubCmd::List(args) => {
             let docs = if let Some(cat) = args.category {
@@ -91,15 +90,15 @@ pub fn run(cmd: DocsSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
             } else {
                 models::document::list_all(conn)?
             };
-            format.write(&mut stdout, &docs, None)?;
+            format.write(out, &docs)?;
         }
         DocsSubCmd::Get(args) => {
             let doc = models::document::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &doc)?;
+            format.write_single(out, &doc)?;
         }
         DocsSubCmd::Reminders(args) => {
             let reminders = models::document::upcoming_reminders(conn, args.days)?;
-            format.write(&mut stdout, &reminders, None)?;
+            format.write(out, &reminders)?;
         }
     }
     Ok(())

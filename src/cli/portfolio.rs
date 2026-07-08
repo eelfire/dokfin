@@ -2,6 +2,11 @@ use clap::{Args, Subcommand};
 use crate::core::output::OutputFormat;
 use crate::models;
 
+// ponytail: nanosecond timestamp instead of a uuid dependency — only needs to be unlikely to collide, not globally unique
+fn short_id() -> String {
+    format!("{:x}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as u32)
+}
+
 #[derive(Args)]
 pub struct PortfolioCmd {
     #[command(subcommand)]
@@ -319,20 +324,19 @@ pub struct PpfContributeArgs {
     pub amount: f64,
 }
 
-pub fn run(cmd: PortfolioSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
+pub fn run(cmd: PortfolioSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
-        PortfolioSubCmd::Holding(h) => run_holding(h.subcommand, format, conn),
-        PortfolioSubCmd::Fno(f) => run_fno(f.subcommand, format, conn),
-        PortfolioSubCmd::Gold(g) => run_gold(g.subcommand, format, conn),
-        PortfolioSubCmd::Esop(e) => run_esop(e.subcommand, format, conn),
-        PortfolioSubCmd::Ppf(p) => run_ppf(p.subcommand, format, conn),
-        PortfolioSubCmd::Corporate(c) => run_corporate(c.subcommand, format, conn),
-        PortfolioSubCmd::Pledge(p) => run_pledge(p.subcommand, format, conn),
+        PortfolioSubCmd::Holding(h) => run_holding(h.subcommand, format, conn, out),
+        PortfolioSubCmd::Fno(f) => run_fno(f.subcommand, format, conn, out),
+        PortfolioSubCmd::Gold(g) => run_gold(g.subcommand, format, conn, out),
+        PortfolioSubCmd::Esop(e) => run_esop(e.subcommand, format, conn, out),
+        PortfolioSubCmd::Ppf(p) => run_ppf(p.subcommand, format, conn, out),
+        PortfolioSubCmd::Corporate(c) => run_corporate(c.subcommand, format, conn, out),
+        PortfolioSubCmd::Pledge(p) => run_pledge(p.subcommand, format, conn, out),
     }
 }
 
-fn run_holding(cmd: HoldingSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_holding(cmd: HoldingSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         HoldingSubCmd::Add(args) => {
             let holding = models::holding::Holding {
@@ -352,7 +356,7 @@ fn run_holding(cmd: HoldingSubCmd, format: &OutputFormat, conn: &rusqlite::Conne
                 created_at: None,
             };
             models::holding::create(conn, &holding)?;
-            format.write_message(&mut stdout, "Holding created successfully")?;
+            format.write_message(out, "Holding created successfully")?;
         }
         HoldingSubCmd::List(args) => {
             let holdings = if let Some(entity) = args.entity {
@@ -360,28 +364,27 @@ fn run_holding(cmd: HoldingSubCmd, format: &OutputFormat, conn: &rusqlite::Conne
             } else {
                 models::holding::list_all(conn)?
             };
-            format.write(&mut stdout, &holdings, None)?;
+            format.write(out, &holdings)?;
         }
         HoldingSubCmd::Get(args) => {
             let holding = models::holding::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &holding)?;
+            format.write_single(out, &holding)?;
         }
     }
     Ok(())
 }
 
-fn run_fno(cmd: FnoSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_fno(cmd: FnoSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     use rusqlite::params;
 
     match cmd {
         FnoSubCmd::List(args) => {
             let positions = models::fno::list_active(conn, &args.entity)?;
-            format.write(&mut stdout, &positions, None)?;
+            format.write(out, &positions)?;
         }
         FnoSubCmd::Exit(args) => {
             models::fno::exit_position(conn, &args.id, args.exit_price)?;
-            format.write_message(&mut stdout, "F&O position exited")?;
+            format.write_message(out, "F&O position exited")?;
         }
         FnoSubCmd::Rollover(args) => {
             let positions = models::fno::list_all(conn)?;
@@ -393,7 +396,7 @@ fn run_fno(cmd: FnoSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 "SELECT COUNT(*) FROM fno_positions WHERE id = ?1", params![roll_id], |r| r.get(0)
             )?;
             let new_id = if existing_count > 0 {
-                format!("{}-{}", roll_id, uuid::Uuid::new_v4().to_string().split('-').next().unwrap())
+                format!("{}-{}", roll_id, short_id())
             } else { roll_id };
 
             conn.execute(
@@ -415,14 +418,13 @@ fn run_fno(cmd: FnoSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 "new_expiry": args.to_expiry,
                 "roll_cost": args.roll_spread * pos.quantity as f64,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())
 }
 
-fn run_gold(cmd: GoldSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_gold(cmd: GoldSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         GoldSubCmd::List(args) => {
             let gold_holdings = if let Some(owner) = args.owner {
@@ -430,14 +432,13 @@ fn run_gold(cmd: GoldSubCmd, format: &OutputFormat, conn: &rusqlite::Connection)
             } else {
                 models::gold::list_all(conn)?
             };
-            format.write(&mut stdout, &gold_holdings, None)?;
+            format.write(out, &gold_holdings)?;
         }
     }
     Ok(())
 }
 
-fn run_esop(cmd: EsopSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_esop(cmd: EsopSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     use rusqlite::params;
 
     match cmd {
@@ -457,14 +458,14 @@ fn run_esop(cmd: EsopSubCmd, format: &OutputFormat, conn: &rusqlite::Connection)
                 stmt.query_map([], esop_row_mapper)?
                     .collect::<Result<Vec<_>, _>>()?
             };
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(results))?;
+            format.write_raw_json(out, &serde_json::Value::Array(results))?;
         }
         EsopSubCmd::Update(args) => {
             conn.execute(
                 "UPDATE esop_grants SET fmv = ?1 WHERE id = ?2",
                 params![args.fmv, args.id],
             )?;
-            format.write_message(&mut stdout, "ESOP FMV updated")?;
+            format.write_message(out, "ESOP FMV updated")?;
         }
         EsopSubCmd::Whatif(args) => {
             let grant = conn.query_row(
@@ -488,24 +489,23 @@ fn run_esop(cmd: EsopSubCmd, format: &OutputFormat, conn: &rusqlite::Connection)
                 "estimated_tax": (tax * 100.0).round() / 100.0,
                 "total_outflow": (exercise_cost + tax * 100.0).round() / 100.0,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())
 }
 
-fn run_ppf(cmd: PpfSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_ppf(cmd: PpfSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         PpfSubCmd::List => {
             let ppfs = models::ppf::list_all(conn)?;
-            format.write(&mut stdout, &ppfs, None)?;
+            format.write(out, &ppfs)?;
         }
         PpfSubCmd::Get(args) => {
             let ppfs = models::ppf::list_all(conn)?;
             let ppf = ppfs.iter().find(|p| p.id == args.id)
                 .ok_or_else(|| anyhow::anyhow!("PPF '{}' not found", args.id))?;
-            format.write_single(&mut stdout, ppf)?;
+            format.write_single(out, ppf)?;
         }
         PpfSubCmd::Create(args) => {
             models::ppf::create(conn, &models::ppf::PpfAccount {
@@ -514,37 +514,35 @@ fn run_ppf(cmd: PpfSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 maturity_date: args.maturity_date, extended_count: 0, extension_type: Some("none".to_string()),
                 current_balance: args.current_balance, annual_contribution: args.annual_contribution,
             })?;
-            format.write_message(&mut stdout, "PPF account created")?;
+            format.write_message(out, "PPF account created")?;
         }
         PpfSubCmd::Extend(args) => {
             models::ppf::extend(conn, &args.id, &args.extension_type)?;
-            format.write_message(&mut stdout, &format!("PPF {} extended ({})", args.id, args.extension_type))?;
+            format.write_message(out, &format!("PPF {} extended ({})", args.id, args.extension_type))?;
         }
         PpfSubCmd::Contribute(args) => {
             models::ppf::contribute(conn, &args.id, args.amount)?;
-            format.write_message(&mut stdout, &format!("Contributed ₹{} to PPF {}", args.amount, args.id))?;
+            format.write_message(out, &format!("Contributed ₹{} to PPF {}", args.amount, args.id))?;
         }
     }
     Ok(())
 }
 
-fn run_corporate(cmd: CorporateSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_corporate(cmd: CorporateSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         CorporateSubCmd::List => {
             let actions = models::corporate::list_all(conn)?;
-            format.write(&mut stdout, &actions, None)?;
+            format.write(out, &actions)?;
         }
         CorporateSubCmd::Apply(args) => {
             let msg = models::corporate::apply(conn, &args.id)?;
-            format.write_message(&mut stdout, &msg)?;
+            format.write_message(out, &msg)?;
         }
     }
     Ok(())
 }
 
-fn run_pledge(cmd: PledgeSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_pledge(cmd: PledgeSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         PledgeSubCmd::List => {
             let mut stmt = conn.prepare("SELECT id, loan_id, asset_type, asset_id, description, status FROM asset_pledges ORDER BY id")?;
@@ -554,17 +552,17 @@ fn run_pledge(cmd: PledgeSubCmd, format: &OutputFormat, conn: &rusqlite::Connect
                 "description": row.get::<_, String>(4)?, "status": row.get::<_, String>(5)?,
             })))?;
             let result: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(result))?;
+            format.write_raw_json(out, &serde_json::Value::Array(result))?;
         }
         PledgeSubCmd::Add(args) => {
-            let id = format!("pledge-{}", uuid::Uuid::new_v4().to_string().split('-').next().unwrap());
+            let id = format!("pledge-{}", short_id());
             conn.execute("INSERT INTO asset_pledges (id, loan_id, asset_type, asset_id, description, status) VALUES (?1,?2,?3,?4,?5,'active')",
                 rusqlite::params![id, args.loan_id, args.asset_type, args.asset_id, args.description])?;
-            format.write_message(&mut stdout, &format!("Pledge {} created", id))?;
+            format.write_message(out, &format!("Pledge {} created", id))?;
         }
         PledgeSubCmd::Release(args) => {
             conn.execute("UPDATE asset_pledges SET status = 'released' WHERE id = ?1", rusqlite::params![&args.id])?;
-            format.write_message(&mut stdout, &format!("Pledge {} released", args.id))?;
+            format.write_message(out, &format!("Pledge {} released", args.id))?;
         }
     }
     Ok(())

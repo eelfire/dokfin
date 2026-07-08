@@ -7,6 +7,28 @@ pub struct ExpenseSplit {
     pub paid_by: String, pub date: String, pub status: String,
 }
 
+pub fn create(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    total_amount: f64,
+    paid_by: &str,
+    date: &str,
+    members: &[(String, f64)],
+) -> anyhow::Result<()> {
+    conn.execute(
+        "INSERT INTO expense_splits (id, name, total_amount, paid_by, date) VALUES (?1,?2,?3,?4,?5)",
+        params![id, name, total_amount, paid_by, date],
+    )?;
+    for (member_name, share_amount) in members {
+        conn.execute(
+            "INSERT INTO expense_split_lines (split_id, member_name, share_amount) VALUES (?1,?2,?3)",
+            params![id, member_name, share_amount],
+        )?;
+    }
+    Ok(())
+}
+
 pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<ExpenseSplit>> {
     let mut stmt = conn.prepare("SELECT id, name, total_amount, paid_by, date, status FROM expense_splits ORDER BY date DESC")?;
     let rows = stmt.query_map([], |row| Ok(ExpenseSplit {
@@ -22,7 +44,7 @@ pub fn get_lines(conn: &Connection, split_id: &str) -> anyhow::Result<Vec<serde_
     let mut stmt = conn.prepare("SELECT member_name, share_amount, share_percent, paid FROM expense_split_lines WHERE split_id = ?1 ORDER BY member_name")?;
     let rows = stmt.query_map(params![split_id], |row| Ok(serde_json::json!({
         "member_name": row.get::<_, String>(0)?, "share_amount": row.get::<_, f64>(1)?,
-        "share_percent": row.get::<_, i64>(2)?, "paid": row.get::<_, i32>(3)?,
+        "share_percent": row.get::<_, Option<i64>>(2)?, "paid": row.get::<_, i32>(3)?,
     })))?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }

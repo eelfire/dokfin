@@ -2,7 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use std::process;
 
-use dokfin::cli::{Cli, Commands};
+use dokfin::cli::{dispatch, Cli, Commands};
 use dokfin::core::{db, errors::DokfinError};
 
 fn main() {
@@ -24,14 +24,10 @@ fn run() -> anyhow::Result<()> {
     }
 
     let format = cli.output_format();
+    let mut stdout = std::io::stdout();
 
-    if matches!(cli.command, Commands::Config(dokfin::cli::config::ConfigCmd {
-        subcommand: dokfin::cli::config::ConfigSubCmd::Init(_)
-    })) {
-        return dokfin::cli::config::run(
-            dokfin::cli::config::ConfigSubCmd::Init(Default::default()),
-            &format,
-        );
+    if let Commands::Config(ref cmd) = cli.command {
+        return dokfin::cli::config::run(cmd.subcommand.clone(), &format, &mut stdout);
     }
 
     let db_path = dokfin::get_db_path();
@@ -44,29 +40,9 @@ fn run() -> anyhow::Result<()> {
     let conn = dokfin::get_connection()?;
     db::initialize(&conn)?;
 
-    match cli.command {
-        Commands::Entity(cmd) => dokfin::cli::entity::run(cmd.subcommand, &format, &conn)?,
-        Commands::Config(cmd) => dokfin::cli::config::run(cmd.subcommand, &format)?,
-        Commands::Family(cmd) => dokfin::cli::family::run(cmd.subcommand, &format, &conn)?,
-        Commands::Ledger(cmd) => dokfin::cli::ledger::run(cmd.subcommand, &format, &conn)?,
-        Commands::Portfolio(cmd) => dokfin::cli::portfolio::run(cmd.subcommand, &format, &conn)?,
-        Commands::Report(cmd) => dokfin::cli::report::run(cmd.subcommand, &format, &conn)?,
-        Commands::Docs(cmd) => dokfin::cli::docs::run(cmd.subcommand, &format, &conn)?,
-        Commands::Sync(cmd) => dokfin::cli::sync::run(cmd.subcommand, &format, &conn)?,
-        Commands::Loan(cmd) => dokfin::cli::loan::run(cmd.subcommand, &format, &conn)?,
-        Commands::Insurance(cmd) => dokfin::cli::insurance::run(cmd.subcommand, &format, &conn)?,
-        Commands::Goal(cmd) => dokfin::cli::goal::run(cmd.subcommand, &format, &conn)?,
-        Commands::Realestate(cmd) => dokfin::cli::realestate::run(cmd.subcommand, &format, &conn)?,
-        Commands::Tax(cmd) => dokfin::cli::tax::run(cmd.subcommand, &format, &conn)?,
-        Commands::Budget(cmd) => dokfin::cli::budget::run(cmd.subcommand, &format, &conn)?,
-        Commands::Invoice(cmd) => dokfin::cli::invoice::run(cmd.subcommand, &format, &conn)?,
-        Commands::Snapshot(cmd) => dokfin::cli::snapshot::run(cmd.subcommand, &format, &conn)?,
-        Commands::Retirement(cmd) => dokfin::cli::retirement::run(cmd.subcommand, &format, &conn)?,
-        Commands::Backup(cmd) => dokfin::cli::backup::run(cmd.subcommand, &format, &conn)?,
-        Commands::Sip(cmd) => dokfin::cli::sip::run(cmd.subcommand, &format, &conn)?,
-        Commands::Chit(cmd) => dokfin::cli::chit::run(cmd.subcommand, &format, &conn)?,
-        Commands::Expense(cmd) => dokfin::cli::expense::run(cmd.subcommand, &format, &conn)?,
+    if let Commands::Serve(args) = cli.command {
+        return dokfin::cli::serve::run(args, conn);
     }
 
-    Ok(())
+    dispatch(cli.command, &format, &conn, &mut stdout)
 }

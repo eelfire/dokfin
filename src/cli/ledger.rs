@@ -215,28 +215,26 @@ fn parse_entry_lines(lines: &[String]) -> anyhow::Result<Vec<journal::JournalLin
     Ok(result)
 }
 
-pub fn run(cmd: LedgerSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: LedgerSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
-        LedgerSubCmd::Book(book_cmd) => run_book(book_cmd.subcommand, format, conn),
-        LedgerSubCmd::Account(account_cmd) => run_account(account_cmd.subcommand, format, conn),
-        LedgerSubCmd::Entry(entry_cmd) => run_entry(entry_cmd.subcommand, format, conn),
+        LedgerSubCmd::Book(book_cmd) => run_book(book_cmd.subcommand, format, conn, out),
+        LedgerSubCmd::Account(account_cmd) => run_account(account_cmd.subcommand, format, conn, out),
+        LedgerSubCmd::Entry(entry_cmd) => run_entry(entry_cmd.subcommand, format, conn, out),
         LedgerSubCmd::TrialBalance(args) => {
             let tb = journal::get_trial_balance(conn, &args.book_id)?;
-            format.write(&mut stdout, &tb, None)?;
+            format.write(out, &tb)?;
             Ok(())
         }
         LedgerSubCmd::BalanceSheet(args) => {
             let bs = journal::get_balance_sheet(conn, &args.book_id)?;
-            format.write(&mut stdout, &bs, None)?;
+            format.write(out, &bs)?;
             Ok(())
         }
     }
 }
 
-fn run_book(cmd: BookSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_book(cmd: BookSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         BookSubCmd::Create(args) => {
             let book = models::book::Book {
@@ -248,22 +246,21 @@ fn run_book(cmd: BookSubCmd, format: &OutputFormat, conn: &rusqlite::Connection)
                 created_at: None,
             };
             models::book::create(conn, &book)?;
-            format.write_message(&mut stdout, "Book created successfully")?;
+            format.write_message(out, "Book created successfully")?;
         }
         BookSubCmd::List => {
             let books = models::book::list(conn)?;
-            format.write(&mut stdout, &books, None)?;
+            format.write(out, &books)?;
         }
         BookSubCmd::Get(args) => {
             let book = models::book::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &book)?;
+            format.write_single(out, &book)?;
         }
     }
     Ok(())
 }
 
-fn run_account(cmd: AccountSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_account(cmd: AccountSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         AccountSubCmd::Create(args) => {
             let account = models::account::Account {
@@ -276,22 +273,21 @@ fn run_account(cmd: AccountSubCmd, format: &OutputFormat, conn: &rusqlite::Conne
                 created_at: None,
             };
             models::account::create(conn, &account)?;
-            format.write_message(&mut stdout, "Account created successfully")?;
+            format.write_message(out, "Account created successfully")?;
         }
         AccountSubCmd::List(args) => {
             let accounts = models::account::list_by_book(conn, &args.book_id)?;
-            format.write(&mut stdout, &accounts, None)?;
+            format.write(out, &accounts)?;
         }
         AccountSubCmd::Get(args) => {
             let account = models::account::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &account)?;
+            format.write_single(out, &account)?;
         }
     }
     Ok(())
 }
 
-fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         EntrySubCmd::Create(args) => {
             let lines = parse_entry_lines(&args.lines)?;
@@ -303,7 +299,7 @@ fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                 tags: Vec::new(),
             };
             let entry_id = journal::create_entry(conn, &entry)?;
-            format.write_message(&mut stdout, &format!("Entry created with id {entry_id}"))?;
+            format.write_message(out, &format!("Entry created with id {entry_id}"))?;
         }
         EntrySubCmd::List(args) => {
             let entries = models::entry::list_by_book(
@@ -313,7 +309,7 @@ fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                 args.to.as_deref(),
                 Some(100),
             )?;
-            format.write(&mut stdout, &entries, None)?;
+            format.write(out, &entries)?;
         }
         EntrySubCmd::CrossBook(args) => {
             let sql = if args.book_id.is_some() {
@@ -337,7 +333,7 @@ fn run_entry(cmd: EntrySubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                     "narration": row.get::<_, Option<String>>(6)?,
                 })))?.collect::<Result<Vec<_>, _>>()?
             };
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(rows))?;
+            format.write_raw_json(out, &serde_json::Value::Array(rows))?;
         }
     }
     Ok(())

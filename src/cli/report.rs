@@ -50,13 +50,12 @@ pub struct ReportSummaryArgs {
     pub fy: Option<String>,
 }
 
-pub fn run(cmd: ReportSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: ReportSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         ReportSubCmd::Networth(args) => {
             let networth = reports::networth::calculate(conn, args.book_id.as_deref(), args.date.as_deref())?;
-            format.write_raw_json(&mut stdout, &networth)?;
+            format.write_raw_json(out, &networth)?;
         }
         ReportSubCmd::Aggregate(args) => {
             let mut all_assets = 0.0;
@@ -76,7 +75,7 @@ pub fn run(cmd: ReportSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                 "total_liabilities": all_liabilities,
                 "books": book_results,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         ReportSubCmd::Allocation(_) => {
             let nw = reports::networth::calculate(conn, None, None)?;
@@ -115,7 +114,7 @@ pub fn run(cmd: ReportSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                     "mutual_funds": { "value": mf_val, "percent": pct(mf_val) }
                 }
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         ReportSubCmd::Summary(_) => {
             let nw = reports::networth::calculate(conn, None, None)?;
@@ -156,7 +155,7 @@ pub fn run(cmd: ReportSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                 "pending_premiums": pending_premiums,
                 "generated_at": chrono::Utc::now().to_rfc3339(),
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())

@@ -78,8 +78,7 @@ fn parse_items(items: &[String]) -> anyhow::Result<Vec<(String, String, f64, f64
     }).collect()
 }
 
-pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     use rusqlite::params;
 
     match cmd {
@@ -112,7 +111,7 @@ pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                 let _ = i;
             }
 
-            format.write_message(&mut stdout, &format!("Invoice {} created (₹{:.2})", args.invoice_no, total))?;
+            format.write_message(out, &format!("Invoice {} created (₹{:.2})", args.invoice_no, total))?;
         }
         InvoiceSubCmd::List(args) => {
             let mut sql = String::from(
@@ -143,7 +142,7 @@ pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
             })?;
 
             let results: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(results))?;
+            format.write_raw_json(out, &serde_json::Value::Array(results))?;
         }
         InvoiceSubCmd::Pending => {
             let mut stmt = conn.prepare(
@@ -161,7 +160,7 @@ pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                 }))
             })?;
             let results: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(results))?;
+            format.write_raw_json(out, &serde_json::Value::Array(results))?;
         }
         InvoiceSubCmd::Get(args) => {
             let invoice = conn.query_row(
@@ -203,7 +202,7 @@ pub fn run(cmd: InvoiceSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
 
             let mut result = invoice;
             result["items"] = serde_json::Value::Array(items);
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())

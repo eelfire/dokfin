@@ -7,6 +7,31 @@ pub struct ChitFund {
     pub start_date: String, pub end_date: Option<String>,
 }
 
+pub fn create(conn: &Connection, fund: &ChitFund) -> anyhow::Result<()> {
+    conn.execute(
+        "INSERT INTO chit_funds (id, entity_id, name, monthly_amount, total_members, total_months, start_date, end_date) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        params![fund.id, fund.entity_id, fund.name, fund.monthly_amount, fund.total_members, fund.total_months, fund.start_date, fund.end_date],
+    )?;
+    Ok(())
+}
+
+pub fn add_member(conn: &Connection, chit_id: &str, member_name: &str, monthly_contribution: f64) -> anyhow::Result<()> {
+    conn.execute(
+        "INSERT INTO chit_members (chit_id, member_name, monthly_contribution) VALUES (?1,?2,?3)",
+        params![chit_id, member_name, monthly_contribution],
+    )?;
+    Ok(())
+}
+
+pub fn record_auction(conn: &Connection, chit_id: &str, month: i64, winner_name: &str, bid_amount: f64, dividend_per_member: f64) -> anyhow::Result<()> {
+    conn.execute(
+        "INSERT INTO chit_auctions (chit_id, month, winner_name, bid_amount, dividend_per_member) VALUES (?1,?2,?3,?4,?5)",
+        params![chit_id, month, winner_name, bid_amount, dividend_per_member],
+    )?;
+    Ok(())
+}
+
 pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<ChitFund>> {
     let mut stmt = conn.prepare("SELECT id, entity_id, name, monthly_amount, total_members, total_months, start_date, end_date FROM chit_funds ORDER BY start_date DESC")?;
     let rows = stmt.query_map([], |row| Ok(ChitFund {

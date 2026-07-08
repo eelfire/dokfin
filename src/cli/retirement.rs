@@ -141,8 +141,7 @@ pub struct PlanDeleteArgs {
     pub id: String,
 }
 
-pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         RetirementSubCmd::Corpus(args) => {
@@ -166,7 +165,7 @@ pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                 "current_age": args.current_age,
                 "retire_age": args.retire_age,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         RetirementSubCmd::Withdraw(args) => {
             let withdrawal_rate = args.rate / 100.0;
@@ -195,7 +194,7 @@ pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                 "years_until_exhaustion": schedule.iter().filter(|s| !s["exhausted"].as_bool().unwrap_or(true)).count(),
                 "schedule": schedule,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         RetirementSubCmd::Score(args) => {
             let monthly_expense = args.monthly_expense.unwrap_or(50000.0);
@@ -225,7 +224,7 @@ pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                 "readiness_pct": (readiness_pct * 100.0).round() / 100.0,
                 "monthly_expense": monthly_expense,
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         RetirementSubCmd::Plan(plan_cmd) => {
             match plan_cmd.subcommand {
@@ -243,7 +242,7 @@ pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                         created_at: None,
                     };
                     models::retirement::create(conn, &plan)?;
-                    format.write_message(&mut stdout, "Retirement plan created")?;
+                    format.write_message(out, "Retirement plan created")?;
                 }
                 PlanSubCmd::List(args) => {
                     let plans = if let Some(eid) = args.entity_id {
@@ -251,15 +250,15 @@ pub fn run(cmd: RetirementSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                     } else {
                         models::retirement::list_all(conn)?
                     };
-                    format.write(&mut stdout, &plans, None)?;
+                    format.write(out, &plans)?;
                 }
                 PlanSubCmd::Get(args) => {
                     let plan = models::retirement::get(conn, &args.id)?;
-                    format.write_single(&mut stdout, &plan)?;
+                    format.write_single(out, &plan)?;
                 }
                 PlanSubCmd::Delete(args) => {
                     models::retirement::delete(conn, &args.id)?;
-                    format.write_message(&mut stdout, &format!("Retirement plan {} deleted", args.id))?;
+                    format.write_message(out, &format!("Retirement plan {} deleted", args.id))?;
                 }
             }
         }

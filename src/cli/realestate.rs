@@ -36,13 +36,12 @@ pub struct RentalDueArgs {
     pub months: i64,
 }
 
-pub fn run(cmd: RealestateSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: RealestateSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         RealestateSubCmd::List(_) => {
             let props = models::property::list_all(conn)?;
-            format.write(&mut stdout, &props, None)?;
+            format.write(out, &props)?;
         }
         RealestateSubCmd::Rentals(args) => {
             let rows: Vec<serde_json::Value> = if let Some(pid) = &args.property_id {
@@ -68,7 +67,7 @@ pub fn run(cmd: RealestateSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                 for r in mapped { v.push(r?); }
                 v
             };
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(rows))?;
+            format.write_raw_json(out, &serde_json::Value::Array(rows))?;
         }
         RealestateSubCmd::RentalDue(_args) => {
             let target = chrono::Local::now().format("%Y-%m-%d").to_string();
@@ -81,7 +80,7 @@ pub fn run(cmd: RealestateSubCmd, format: &OutputFormat, conn: &rusqlite::Connec
                 "property": row.get::<_, String>(2)?, "monthly_rent": row.get::<_, f64>(3)?,
                 "start_date": row.get::<_, String>(4)?,
             })))?.collect::<Result<Vec<_>, _>>()?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(rows))?;
+            format.write_raw_json(out, &serde_json::Value::Array(rows))?;
         }
     }
     Ok(())

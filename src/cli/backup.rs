@@ -54,8 +54,7 @@ fn ensure_backup_dir() -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         BackupSubCmd::Create(args) => {
@@ -69,14 +68,14 @@ pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connectio
                 format!("dokfin-{}.db", now.format("%Y-%m-%dT%H-%M-%S"))
             };
 
-            let dest = if let Some(out) = &args.dest {
-                PathBuf::from(out)
+            let dest = if let Some(dest_arg) = &args.dest {
+                PathBuf::from(dest_arg)
             } else {
                 backup_dir.join(&filename)
             };
 
             std::fs::copy(&db_path, &dest)?;
-            format.write_raw_json(&mut stdout, &serde_json::json!({
+            format.write_raw_json(out, &serde_json::json!({
                 "backup_path": dest.to_string_lossy(),
                 "source": db_path.to_string_lossy(),
                 "label": args.label,
@@ -104,7 +103,7 @@ pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connectio
                 }
             }
             backups.sort_by(|a, b| b["modified"].as_str().cmp(&a["modified"].as_str()));
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(backups))?;
+            format.write_raw_json(out, &serde_json::Value::Array(backups))?;
         }
         BackupSubCmd::Restore(args) => {
             let backup_path = PathBuf::from(&args.path);
@@ -113,7 +112,7 @@ pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connectio
             }
             let db_path = crate::get_db_path();
             std::fs::copy(&backup_path, &db_path)?;
-            format.write_message(&mut stdout, &format!("Database restored from {}", args.path))?;
+            format.write_message(out, &format!("Database restored from {}", args.path))?;
         }
         BackupSubCmd::Delete(args) => {
             let path = PathBuf::from(&args.path);
@@ -121,7 +120,7 @@ pub fn run(cmd: BackupSubCmd, format: &OutputFormat, _conn: &rusqlite::Connectio
                 anyhow::bail!("Backup file not found: {}", args.path);
             }
             std::fs::remove_file(&path)?;
-            format.write_message(&mut stdout, &format!("Backup deleted: {}", args.path))?;
+            format.write_message(out, &format!("Backup deleted: {}", args.path))?;
         }
     }
     Ok(())

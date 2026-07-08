@@ -92,8 +92,7 @@ pub struct EntityListMembersArgs {
     pub entity_id: String,
 }
 
-pub fn run(cmd: EntitySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: EntitySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         EntitySubCmd::Create(args) => {
@@ -110,7 +109,7 @@ pub fn run(cmd: EntitySubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                 created_at: None,
             };
             models::entity::create(conn, &entity)?;
-            format.write_message(&mut stdout, "Entity created successfully")?;
+            format.write_message(out, "Entity created successfully")?;
         }
         EntitySubCmd::List(args) => {
             let entities = if let Some(t) = &args.r#type {
@@ -118,23 +117,23 @@ pub fn run(cmd: EntitySubCmd, format: &OutputFormat, conn: &rusqlite::Connection
             } else {
                 models::entity::list(conn)?
             };
-            format.write(&mut stdout, &entities, None)?;
+            format.write(out, &entities)?;
         }
         EntitySubCmd::Get(args) => {
             let entity = models::entity::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &entity)?;
+            format.write_single(out, &entity)?;
         }
         EntitySubCmd::Status(args) => {
             models::entity::update_status(conn, &args.id, &args.status, args.dod.as_deref())?;
-            format.write_message(&mut stdout, "Entity status updated")?;
+            format.write_message(out, "Entity status updated")?;
         }
         EntitySubCmd::AddMember(args) => {
             models::entity::add_member(conn, &args.entity_id, &args.member_entity_id, &args.role)?;
-            format.write_message(&mut stdout, "Member added to entity")?;
+            format.write_message(out, "Member added to entity")?;
         }
         EntitySubCmd::ListMembers(args) => {
             let members = models::entity::list_members(conn, &args.entity_id)?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(members))?;
+            format.write_raw_json(out, &serde_json::Value::Array(members))?;
         }
     }
     Ok(())

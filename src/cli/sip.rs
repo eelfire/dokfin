@@ -102,8 +102,7 @@ pub struct NavArgs {
     pub nav: f64,
 }
 
-pub fn run(cmd: SipSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: SipSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     use rusqlite::params;
 
     match cmd {
@@ -120,7 +119,7 @@ pub fn run(cmd: SipSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
                 created_at: None,
             };
             models::sip::create(conn, &sip)?;
-            format.write_message(&mut stdout, "SIP created")?;
+            format.write_message(out, "SIP created")?;
         }
         SipSubCmd::List(args) => {
             let sips = if let Some(s) = args.status {
@@ -128,34 +127,34 @@ pub fn run(cmd: SipSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -
             } else {
                 models::sip::list_all(conn)?
             };
-            format.write(&mut stdout, &sips, None)?;
+            format.write(out, &sips)?;
         }
         SipSubCmd::Get(args) => {
             let sip = models::sip::get(conn, &args.id)?;
-            format.write_single(&mut stdout, &sip)?;
+            format.write_single(out, &sip)?;
         }
         SipSubCmd::Delete(args) => {
             models::sip::delete(conn, &args.id)?;
-            format.write_message(&mut stdout, &format!("SIP {} deleted", args.id))?;
+            format.write_message(out, &format!("SIP {} deleted", args.id))?;
         }
         SipSubCmd::Calendar(args) => {
             let parts: Vec<&str> = args.month.split('-').collect();
             let year: i32 = parts[0].parse()?;
             let month: u32 = parts[1].parse()?;
             let calendar = models::sip::get_calendar(conn, year, month)?;
-            format.write_raw_json(&mut stdout, &serde_json::to_value(&calendar)?)?;
+            format.write_raw_json(out, &serde_json::to_value(&calendar)?)?;
         }
         SipSubCmd::Record(args) => {
             let date = args.date.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
             let result = models::sip::record_sip(conn, &args.sip_id, &date, args.nav)?;
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         SipSubCmd::Nav(args) => {
             conn.execute(
                 "INSERT OR REPLACE INTO nav_history (holding_id, date, nav) VALUES (?1, ?2, ?3)",
                 params![args.holding_id, args.date, args.nav],
             )?;
-            format.write_message(&mut stdout, "NAV recorded")?;
+            format.write_message(out, "NAV recorded")?;
         }
     }
     Ok(())

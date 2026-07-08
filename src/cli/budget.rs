@@ -27,6 +27,9 @@ pub enum BudgetSubCmd {
 
     #[command(about = "Record a contribution to a budget")]
     Contribute(BudgetContributeArgs),
+
+    #[command(about = "List contributions for a budget")]
+    Contributions(BudgetContributionsArgs),
 }
 
 #[derive(Args)]
@@ -96,6 +99,11 @@ pub struct BudgetContributeArgs {
 }
 
 #[derive(Args)]
+pub struct BudgetContributionsArgs {
+    pub budget_id: String,
+}
+
+#[derive(Args)]
 pub struct BudgetTemplateArgs {
     #[arg(long)]
     pub id: String,
@@ -156,8 +164,7 @@ const WEDDING_TEMPLATE: &[(&str, f64)] = &[
     ("Misc gifts", 75000.0),
 ];
 
-pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         BudgetSubCmd::Create(args) => {
@@ -167,16 +174,16 @@ pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![args.id, args.entity_id, args.name, args.period_type, args.total, args.start_date, args.end_date],
             )?;
-            format.write_message(&mut stdout, "Budget created successfully")?;
+            format.write_message(out, "Budget created successfully")?;
         }
-        BudgetSubCmd::Category(c) => run_category(c.subcommand, format, conn)?,
+        BudgetSubCmd::Category(c) => run_category(c.subcommand, format, conn, out)?,
         BudgetSubCmd::Track(args) => {
             let track = models::budget::track_budget(conn, &args.budget_id)?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(track))?;
+            format.write_raw_json(out, &serde_json::Value::Array(track))?;
         }
         BudgetSubCmd::List => {
             let budgets = models::budget::list_all(conn)?;
-            format.write(&mut stdout, &budgets, None)?;
+            format.write(out, &budgets)?;
         }
         BudgetSubCmd::Template(args) => {
             use rusqlite::params;
@@ -208,20 +215,35 @@ pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
                 )?;
             }
 
-            format.write_message(&mut stdout, &format!("Budget template '{}' created with {} categories", args.template, template_data.len()))?;
+            format.write_message(out, &format!("Budget template '{}' created with {} categories", args.template, template_data.len()))?;
         }
         BudgetSubCmd::Contribute(args) => {
             use rusqlite::params;
             conn.execute("INSERT INTO budget_contributions (budget_id, contributor, amount) VALUES (?1, ?2, ?3)",
                 params![args.budget_id, args.contributor, args.amount])?;
-            format.write_message(&mut stdout, "Contribution recorded")?;
+            format.write_message(out, "Contribution recorded")?;
+        }
+        BudgetSubCmd::Contributions(args) => {
+            let mut stmt = conn.prepare(
+                "SELECT id, budget_id, contributor, amount, created_at FROM budget_contributions WHERE budget_id = ?1 ORDER BY created_at"
+            )?;
+            let rows = stmt.query_map(rusqlite::params![args.budget_id], |row| {
+                Ok(serde_json::json!({
+                    "id": row.get::<_, i64>(0)?,
+                    "budget_id": row.get::<_, String>(1)?,
+                    "contributor": row.get::<_, String>(2)?,
+                    "amount": row.get::<_, f64>(3)?,
+                    "created_at": row.get::<_, Option<String>>(4)?,
+                }))
+            })?;
+            let result: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
+            format.write_raw_json(out, &serde_json::Value::Array(result))?;
         }
     }
     Ok(())
 }
 
-fn run_category(cmd: CategorySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_category(cmd: CategorySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         CategorySubCmd::Add(args) => {
             use rusqlite::params;
@@ -229,7 +251,7 @@ fn run_category(cmd: CategorySubCmd, format: &OutputFormat, conn: &rusqlite::Con
                 "INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES (?1, ?2, ?3, ?4)",
                 params![args.id, args.budget_id, args.name, args.limit],
             )?;
-            format.write_message(&mut stdout, "Category added")?;
+            format.write_message(out, "Category added")?;
         }
     }
     Ok(())

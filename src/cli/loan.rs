@@ -59,17 +59,16 @@ fn find_loan(conn: &rusqlite::Connection, id: &str) -> anyhow::Result<models::lo
         .ok_or_else(|| anyhow::anyhow!("Loan '{}' not found", id))
 }
 
-pub fn run(cmd: LoanSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: LoanSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         LoanSubCmd::List => {
             let loans = models::loan::list_all(conn)?;
-            format.write(&mut stdout, &loans, None)?;
+            format.write(out, &loans)?;
         }
         LoanSubCmd::Get(args) => {
             let loan = find_loan(conn, &args.id)?;
-            format.write_single(&mut stdout, &loan)?;
+            format.write_single(out, &loan)?;
         }
         LoanSubCmd::Schedule(args) => {
             let loan = find_loan(conn, &args.id)?;
@@ -85,7 +84,7 @@ pub fn run(cmd: LoanSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
             });
             let mut schedule = models::loan::generate_schedule(remaining, loan.rate_pa, emi);
             schedule.truncate(args.months as usize);
-            format.write(&mut stdout, &schedule, None)?;
+            format.write(out, &schedule)?;
         }
         LoanSubCmd::Whatif(args) => {
             let loan = find_loan(conn, &args.id)?;
@@ -142,7 +141,7 @@ pub fn run(cmd: LoanSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                 },
                 "recommendation": if savings_tenure > savings_emi { "reduce_tenure" } else { "reduce_emi" }
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
         LoanSubCmd::Status(args) => {
             let loan = find_loan(conn, &args.id)?;
@@ -164,7 +163,7 @@ pub fn run(cmd: LoanSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                 "rate_pa": loan.rate_pa,
                 "status": loan.status
             });
-            format.write_raw_json(&mut stdout, &result)?;
+            format.write_raw_json(out, &result)?;
         }
     }
     Ok(())

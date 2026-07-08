@@ -44,8 +44,7 @@ pub struct GoalCreateArgs {
     pub current_amount: f64,
 }
 
-pub fn run(cmd: GoalSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: GoalSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
         GoalSubCmd::List(args) => {
@@ -54,7 +53,7 @@ pub fn run(cmd: GoalSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
             } else {
                 models::goal::list_all(conn)?
             };
-            format.write(&mut stdout, &goals, None)?;
+            format.write(out, &goals)?;
         }
         GoalSubCmd::Create(args) => {
             use rusqlite::params;
@@ -63,7 +62,7 @@ pub fn run(cmd: GoalSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) 
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active')",
                 params![args.id, args.entity_id, args.name, args.target_amount, args.current_amount, args.target_date],
             )?;
-            format.write_message(&mut stdout, "Goal created successfully")?;
+            format.write_message(out, "Goal created successfully")?;
         }
     }
     Ok(())

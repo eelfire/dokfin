@@ -122,22 +122,20 @@ pub struct ClaimUpdateArgs {
     pub settled_date: Option<String>,
 }
 
-pub fn run(cmd: InsuranceSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+pub fn run(cmd: InsuranceSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
-        InsuranceSubCmd::Policy(p) => run_policy(p.subcommand, format, conn),
+        InsuranceSubCmd::Policy(p) => run_policy(p.subcommand, format, conn, out),
         InsuranceSubCmd::Premium(args) => {
             let due = crate::models::policy::premium_due(conn, args.months)?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(due))?;
+            format.write_raw_json(out, &serde_json::Value::Array(due))?;
             Ok(())
         }
-        InsuranceSubCmd::Claim(c) => run_claim(c.subcommand, format, conn),
+        InsuranceSubCmd::Claim(c) => run_claim(c.subcommand, format, conn, out),
     }
 }
 
-fn run_policy(cmd: PolicySubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_policy(cmd: PolicySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     match cmd {
         PolicySubCmd::List(args) => {
             let policies = if let Some(entity) = args.entity {
@@ -145,20 +143,19 @@ fn run_policy(cmd: PolicySubCmd, format: &OutputFormat, conn: &rusqlite::Connect
             } else {
                 crate::models::policy::list_all(conn)?
             };
-            format.write(&mut stdout, &policies, None)?;
+            format.write(out, &policies)?;
         }
         PolicySubCmd::Get(args) => {
             let policies = crate::models::policy::list_all(conn)?;
             let policy = policies.iter().find(|p| p.id == args.id)
                 .ok_or_else(|| anyhow::anyhow!("Policy '{}' not found", args.id))?;
-            format.write_single(&mut stdout, policy)?;
+            format.write_single(out, policy)?;
         }
     }
     Ok(())
 }
 
-fn run_claim(cmd: ClaimSubCmd, format: &OutputFormat, conn: &rusqlite::Connection) -> anyhow::Result<()> {
-    let mut stdout = std::io::stdout();
+fn run_claim(cmd: ClaimSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
     use rusqlite::params;
 
     match cmd {
@@ -170,7 +167,7 @@ fn run_claim(cmd: ClaimSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, 0, 0, 'filed', date('now'))",
                 params![args.id, args.policy_id, args.claim_type, args.hospital, args.admission_date, args.discharge_date, args.total_bill, args.claimed_amount],
             )?;
-            format.write_message(&mut stdout, "Claim filed successfully")?;
+            format.write_message(out, "Claim filed successfully")?;
         }
         ClaimSubCmd::List(args) => {
             let mut sql = String::from(
@@ -203,7 +200,7 @@ fn run_claim(cmd: ClaimSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
             })?;
 
             let results: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
-            format.write_raw_json(&mut stdout, &serde_json::Value::Array(results))?;
+            format.write_raw_json(out, &serde_json::Value::Array(results))?;
         }
         ClaimSubCmd::Update(args) => {
             conn.execute(
@@ -213,7 +210,7 @@ fn run_claim(cmd: ClaimSubCmd, format: &OutputFormat, conn: &rusqlite::Connectio
                  WHERE id = ?6",
                 params![args.status, args.approved_amount.unwrap_or(0.0), args.cashless_amount, args.out_of_pocket, args.settled_date, args.id],
             )?;
-            format.write_message(&mut stdout, "Claim updated")?;
+            format.write_message(out, "Claim updated")?;
         }
     }
     Ok(())
