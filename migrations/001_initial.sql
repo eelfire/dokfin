@@ -440,3 +440,81 @@ CREATE TABLE IF NOT EXISTS nav_history (
     nav REAL NOT NULL,
     UNIQUE(holding_id, date)
 );
+
+CREATE TABLE IF NOT EXISTS chit_funds (
+    id TEXT PRIMARY KEY,
+    entity_id TEXT REFERENCES entities(id),
+    name TEXT NOT NULL,
+    monthly_amount REAL NOT NULL,
+    total_members INTEGER NOT NULL,
+    total_months INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS chit_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chit_id TEXT NOT NULL REFERENCES chit_funds(id),
+    member_name TEXT NOT NULL,
+    status TEXT DEFAULT 'active' CHECK(status IN ('active','won','defaulted')),
+    monthly_contribution REAL NOT NULL,
+    won_month INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS chit_auctions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chit_id TEXT NOT NULL REFERENCES chit_funds(id),
+    month INTEGER NOT NULL,
+    winner_name TEXT NOT NULL,
+    bid_amount REAL NOT NULL,
+    dividend_per_member REAL
+);
+
+CREATE TABLE IF NOT EXISTS expense_splits (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    total_amount REAL NOT NULL,
+    paid_by TEXT NOT NULL,
+    date TEXT NOT NULL,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','settled')),
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS expense_split_lines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    split_id TEXT NOT NULL REFERENCES expense_splits(id),
+    member_name TEXT NOT NULL,
+    share_amount REAL NOT NULL,
+    share_percent INTEGER,
+    paid INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS budget_contributions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    budget_id TEXT NOT NULL REFERENCES budgets(id),
+    contributor TEXT NOT NULL,
+    amount REAL NOT NULL,
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS cross_book_refs (
+    id TEXT PRIMARY KEY,
+    from_book_id TEXT NOT NULL REFERENCES books(id),
+    to_book_id TEXT NOT NULL REFERENCES books(id),
+    from_entry_id INTEGER REFERENCES entries(id),
+    to_entry_id INTEGER REFERENCES entries(id),
+    amount REAL NOT NULL,
+    narration TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS asset_pledges (
+    id TEXT PRIMARY KEY,
+    loan_id TEXT REFERENCES loans(id),
+    asset_type TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    description TEXT NOT NULL,
+    status TEXT DEFAULT 'active' CHECK(status IN ('active','released')),
+    created_at TEXT DEFAULT (datetime('now'))
+);

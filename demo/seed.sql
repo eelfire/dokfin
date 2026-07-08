@@ -737,7 +737,7 @@ CREATE TABLE budget_categories (
     created_at TEXT DEFAULT (datetime('now'))
 );
 
-INSERT INTO budget_categories VALUES
+INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES
 ('bcat-hh-grocery',    'budget-household-may2025', 'Grocery',     20000),
 ('bcat-hh-dairy',      'budget-household-may2025', 'Dairy',        4000),
 ('bcat-hh-vegetables', 'budget-household-may2025', 'Vegetables',   3000),
@@ -776,7 +776,7 @@ CREATE TABLE budget_contributions (
     narration TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
-INSERT INTO budget_contributions VALUES
+INSERT INTO budget_contributions (id, budget_id, contributor_entity_id, amount, date, narration) VALUES
 (1,'budget-priya-wedding', 'entity-bhupendra', 1000000, '2023-02-01', 'Main wedding expenses'),
 (2,'budget-priya-wedding', 'entity-vipul',      350000, '2023-02-10', 'Jewellery contribution'),
 (3,'budget-priya-wedding', 'entity-jay',        200000, '2023-03-01', 'Mandap decoration + catering'),
@@ -854,10 +854,10 @@ CREATE TABLE chit_members (
     created_at TEXT DEFAULT (datetime('now'))
 );
 INSERT INTO chit_members (chit_id, member_name, monthly_contribution, status) VALUES
-(1,'chit-vadodara-1', 'Bhupendra Shah',    10000, 'active'),
-(2,'chit-vadodara-1', 'Dineshbhai Patel',    10000, 'active'),
-(3,'chit-vadodara-1', 'Vijaybhai Mehta',     10000, 'defaulted'),
-(4,'chit-vadodara-1', 'Rameshbhai Soni',     10000, 'won'); -- Won in month 8
+('chit-vadodara-1', 'Bhupendra Shah',    10000, 'active'),
+('chit-vadodara-1', 'Dineshbhai Patel',  10000, 'active'),
+('chit-vadodara-1', 'Vijaybhai Mehta',   10000, 'defaulted'),
+('chit-vadodara-1', 'Rameshbhai Soni',   10000, 'won');
 
 CREATE TABLE chit_auctions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -981,7 +981,7 @@ CREATE TABLE entity_references (
     field_name TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
-INSERT INTO entity_references VALUES
+INSERT INTO entity_references (id, entity_type, entity_id, doc_id, field_name) VALUES
 (1,'loan','loan-home-vipul','doc-home-loan-agreement','agreement_doc'),
 (2,'policy','lic-bhupendra-anand','doc-lic-bhupendra','policy_doc'),
 (3,'property','prop-family-home','doc-family-home-deed','sale_deed'),
