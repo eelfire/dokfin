@@ -176,6 +176,39 @@ fn test_ledger_entry_and_trial_balance() {
 }
 
 #[test]
+fn test_entry_list_total_amount_is_not_doubled() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "book-a", "--name", "Book A"]);
+    cmd.assert().success();
+
+    for (id, atype) in [("acct-expense", "expense"), ("acct-bank", "asset")] {
+        let mut cmd = dokfin(&dir);
+        cmd.args(["ledger", "account", "create", "--id", id, "--book", "book-a", "--name", id, "--type", atype]);
+        cmd.assert().success();
+    }
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "ledger", "entry", "create",
+        "--book", "book-a",
+        "--date", "2026-01-01",
+        "--narration", "Grocery",
+        "--lines", "acct-expense:d:1240,acct-bank:c:1240",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "entry", "list", "--book", "book-a", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+    let entries: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(entries[0]["total_amount"], 1240.0);
+}
+
+#[test]
 fn test_ledger_entry_unbalanced_rejected() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

@@ -1,4 +1,4 @@
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, ToSql};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -30,46 +30,47 @@ pub fn list_by_book(
     let mut sql = String::from(
         "SELECT e.id, e.book_id, e.date, e.narration, \
          COUNT(el.id) as line_count, \
-         COALESCE(SUM(el.amount), 0.0) as total_amount \
+         COALESCE(SUM(CASE WHEN el.side = 'debit' THEN el.amount ELSE 0 END), 0.0) as total_amount \
          FROM entries e LEFT JOIN entry_lines el ON el.entry_id = e.id \
-         WHERE e.book_id = ?1",
+         WHERE e.book_id = ?",
     );
 
-    if from_date.is_some() {
-        sql.push_str(" AND e.date >= ?2");
+    // Build the placeholder count and bound values together so every combination of
+    // optional filters produces a SQL string whose `?` count matches params exactly
+    // (the previous version hardcoded ?2/?3/?4 independently of which branch actually
+    // bound them, so e.g. limit-only calls — every unfiltered `entry list` — crashed
+    // with "Wrong number of parameters").
+    let mut bound: Vec<Box<dyn ToSql>> = vec![Box::new(book_id.to_string())];
+
+    if let Some(from) = from_date {
+        sql.push_str(" AND e.date >= ?");
+        bound.push(Box::new(from.to_string()));
     }
-    if to_date.is_some() {
-        sql.push_str(" AND e.date <= ?3");
+    if let Some(to) = to_date {
+        sql.push_str(" AND e.date <= ?");
+        bound.push(Box::new(to.to_string()));
     }
     sql.push_str(" GROUP BY e.id ORDER BY e.date DESC, e.id DESC");
-
-    if limit.is_some() {
-        sql.push_str(" LIMIT ?4");
+    if let Some(lim) = limit {
+        sql.push_str(" LIMIT ?");
+        bound.push(Box::new(lim));
     }
 
     let mut stmt = conn.prepare(&sql)?;
+    let param_refs: Vec<&dyn ToSql> = bound.iter().map(|b| b.as_ref()).collect();
 
-    let map_fn = |row: &rusqlite::Row| -> rusqlite::Result<EntrySummary> {
-        Ok(EntrySummary {
-            id: row.get(0)?,
-            book_id: row.get(1)?,
-            date: row.get(2)?,
-            narration: row.get(3)?,
-            line_count: row.get(4)?,
-            total_amount: row.get(5)?,
-        })
-    };
-
-    let rows: Vec<EntrySummary> = if let (Some(from), Some(to), Some(lim)) = (from_date, to_date, limit) {
-        stmt.query_map(params![book_id, from, to, lim], map_fn)?
-            .collect::<Result<Vec<_>, _>>()?
-    } else if let (Some(from), Some(to), None) = (from_date, to_date, limit) {
-        stmt.query_map(params![book_id, from, to], map_fn)?
-            .collect::<Result<Vec<_>, _>>()?
-    } else {
-        stmt.query_map(params![book_id], map_fn)?
-            .collect::<Result<Vec<_>, _>>()?
-    };
+    let rows = stmt
+        .query_map(param_refs.as_slice(), |row| {
+            Ok(EntrySummary {
+                id: row.get(0)?,
+                book_id: row.get(1)?,
+                date: row.get(2)?,
+                narration: row.get(3)?,
+                line_count: row.get(4)?,
+                total_amount: row.get(5)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
 
     Ok(rows)
 }
