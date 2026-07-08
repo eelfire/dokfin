@@ -13,7 +13,7 @@
   import JournalEntryPage from './lib/JournalEntryPage.svelte'
   import SetupPage from './lib/SetupPage.svelte'
   import ImportPage from './lib/ImportPage.svelte'
-  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet } from 'lucide-svelte'
+  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet, ShoppingCart, Receipt, HandCoins } from 'lucide-svelte'
   import entityConfig from './lib/configs/entity.js'
   import familyConfig from './lib/configs/family.js'
   import goalConfig from './lib/configs/goal.js'
@@ -153,6 +153,17 @@
   </header>
 
   <aside>
+    <div class="sidebar-quick-actions">
+      <button type="button" title={$t('home.quick_add_expense')} onclick={() => { addExpenseOpen = true }}>
+        <ShoppingCart size={16} aria-hidden="true" />
+      </button>
+      <button type="button" title={$t('home.quick_split')} onclick={() => { splitBillOpen = true }}>
+        <Receipt size={16} aria-hidden="true" />
+      </button>
+      <button type="button" title={$t('home.quick_contribute')} onclick={() => { contributeOpen = true }}>
+        <HandCoins size={16} aria-hidden="true" />
+      </button>
+    </div>
     <NavList {groups} {pages} currentRoute={$route} {iconFor} />
   </aside>
 
