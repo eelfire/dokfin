@@ -33,6 +33,17 @@
       ]) {
         await exec(['ledger', 'account', 'create', '--id', acctId, '--book', bookId, '--name', acctName, '--type', acctType])
       }
+      // Default expense categories, as children of the generic Expenses account,
+      // so the Add Expense flow has something real to pick from on day one —
+      // families can add more via the Ledger Accounts page later.
+      for (const [acctId, acctName] of [
+        ['acct-expense-grocery', 'Grocery'],
+        ['acct-expense-utilities', 'Utilities'],
+        ['acct-expense-medical', 'Medical'],
+        ['acct-expense-other', 'Other'],
+      ]) {
+        await exec(['ledger', 'account', 'create', '--id', acctId, '--book', bookId, '--name', acctName, '--type', 'expense', '--parent-id', 'acct-expense'])
+      }
       clearReferenceCache()
       localStorage.setItem('dokfin-setup-done', '1')
       navigate('/')
