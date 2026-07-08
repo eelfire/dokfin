@@ -8,18 +8,6 @@ PRAGMA foreign_keys = ON;
 -- ============================================================================
 -- ENTITIES
 -- ============================================================================
-CREATE TABLE entities (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('individual','huf','company','trust')),
-    pan TEXT,
-    aadhaar TEXT,
-    dob TEXT,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','deceased','dissolved','dormant')),
-    dod TEXT,
-    parent_entity_id TEXT REFERENCES entities(id),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO entities VALUES
 ('entity-bhupendra',  'Bhupendra Shah',      'individual', 'BBAPS1234E', '1234-5678-9012', '1963-03-15', 'active', NULL, NULL, '2024-01-01'),
@@ -37,13 +25,6 @@ INSERT INTO entities VALUES
 ('entity-priya-boutique', 'Priya''s Boutique', 'company', NULL,           NULL,             NULL,          'active', NULL, NULL, '2024-01-01');
 
 -- Entity membership (family relations + HUF coparceners)
-CREATE TABLE entity_members (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    entity_id TEXT NOT NULL REFERENCES entities(id),
-    member_entity_id TEXT NOT NULL REFERENCES entities(id),
-    role TEXT NOT NULL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO entity_members (entity_id, member_entity_id, role) VALUES
 -- Family
@@ -63,14 +44,6 @@ INSERT INTO entity_members (entity_id, member_entity_id, role) VALUES
 -- ============================================================================
 -- BOOKS (one per entity/economic unit)
 -- ============================================================================
-CREATE TABLE books (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    currency TEXT DEFAULT 'INR',
-    fiscal_year_start TEXT DEFAULT '04-01', -- 'MM-DD' format
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO books VALUES
 ('book-family',        NULL,                'Shah Family',     'INR', '04-01', '2024-01-01'),
@@ -84,15 +57,6 @@ INSERT INTO books VALUES
 -- ============================================================================
 -- ACCOUNTS (shared schema: any account can belong to any book)
 -- ============================================================================
-CREATE TABLE accounts (
-    id TEXT PRIMARY KEY,
-    book_id TEXT NOT NULL REFERENCES books(id),
-    name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('asset','liability','income','expense','equity')),
-    parent_id TEXT REFERENCES accounts(id),
-    meta_json TEXT, -- bank name, account number, branch, IFSC etc.
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 -- Family book accounts
 INSERT INTO accounts VALUES
@@ -192,26 +156,7 @@ INSERT INTO accounts VALUES
 -- ============================================================================
 -- JOURNAL ENTRIES (immutable, append-only)
 -- ============================================================================
-CREATE TABLE entries (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    book_id TEXT NOT NULL REFERENCES books(id),
-    date TEXT NOT NULL,
-    narration TEXT,
-    is_reversal INTEGER DEFAULT 0,
-    reverses_entry_id INTEGER REFERENCES entries(id),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
-CREATE TABLE entry_lines (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    entry_id INTEGER NOT NULL REFERENCES entries(id),
-    account_id TEXT NOT NULL REFERENCES accounts(id),
-    amount REAL NOT NULL,
-    side TEXT NOT NULL CHECK(side IN ('debit','credit')),
-    tds_section TEXT,
-    linked_transaction_id TEXT,
-    meta_json TEXT
-);
 
 -- Some sample entries for family book (this is deliberately a subset — full data simulated)
 -- Monthly household run (May 2025)
@@ -302,22 +247,6 @@ INSERT INTO entry_lines (entry_id, account_id, amount, side) VALUES
 -- ============================================================================
 -- PORTFOLIO HOLDINGS
 -- ============================================================================
-CREATE TABLE holdings (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    type TEXT NOT NULL CHECK(type IN ('stock','mf','fd','ppf','nps','bond','crypto','esop','chit','sgb')),
-    symbol TEXT,
-    name TEXT NOT NULL,
-    quantity REAL,
-    avg_price REAL,
-    buy_date TEXT,
-    broker TEXT,
-    owner_entity_id TEXT REFERENCES entities(id),
-    ownership_type TEXT DEFAULT 'sole' CHECK(ownership_type IN ('sole','joint','huf')),
-    joint_owners_json TEXT,
-    goal_id TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO holdings VALUES
 -- Vipul's stocks
@@ -349,20 +278,6 @@ INSERT INTO holdings VALUES
 ('hold-huf-itc',    'entity-shah-huf','stock','ITC',     'ITC Ltd',            300,   260.00, '2020-01-01', 'zerodha', 'entity-shah-huf','huf',NULL, NULL, '2024-01-01');
 
 -- F&O positions
-CREATE TABLE fno_positions (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    symbol TEXT NOT NULL,
-    instrument TEXT NOT NULL CHECK(instrument IN ('fut','ce','pe')),
-    strike REAL,
-    expiry TEXT NOT NULL,
-    quantity INTEGER NOT NULL,
-    buy_price REAL,
-    buy_date TEXT,
-    current_price REAL,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','exited','expired')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO fno_positions VALUES
 ('fno-nifty-27jun-pe',  'entity-vipul', 'NIFTY',     'pe',  22600, '2025-06-27', 100, 248.00, '2025-06-02', 195.00, 'active', '2025-06-02'),
@@ -370,25 +285,6 @@ INSERT INTO fno_positions VALUES
 ('fno-reliance-27jun-fut','entity-vipul','RELIANCE', 'fut', NULL,  '2025-06-27', 250, 2885.00,'2025-05-20',2890.00,'active', '2025-05-20');
 
 -- Gold holdings
-CREATE TABLE gold_holdings (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    form TEXT NOT NULL CHECK(form IN ('physical','sgb','etf','digital')),
-    owner_entity_id TEXT REFERENCES entities(id),
-    description TEXT,
-    grams REAL NOT NULL,
-    purity TEXT DEFAULT '22K' CHECK(purity IN ('24K','22K','18K','14K')),
-    gold_rate_per_gram_on_date REAL,
-    making_charges REAL DEFAULT 0,
-    making_charges_percent REAL DEFAULT 0,
-    gst_on_making REAL DEFAULT 0,
-    total_paid REAL,
-    buy_date TEXT,
-    pledged INTEGER DEFAULT 0,
-    location TEXT,
-    streedhan INTEGER DEFAULT 0,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO gold_holdings VALUES
 ('gold-kokila-mangalsutra',  'entity-kokila','physical','entity-kokila','Mangalsutra',         45,  '22K', 4500, 5400, 12, 162,  315000, '1984-02-15', 0, 'home-tijaori',     1, '2024-01-01'),
@@ -405,16 +301,6 @@ INSERT INTO gold_holdings VALUES
 -- ============================================================================
 -- GOALS
 -- ============================================================================
-CREATE TABLE goals (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    target_amount REAL NOT NULL,
-    current_amount REAL DEFAULT 0,
-    target_date TEXT NOT NULL,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','achieved','cancelled')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO goals VALUES
 ('goal-meera-edu',    'entity-rina',  'Meera College 2030',        1500000, 965000,  '2030-06-01', 'active', '2024-01-01'),
@@ -425,41 +311,12 @@ INSERT INTO goals VALUES
 -- ============================================================================
 -- LOANS (detailed tracking)
 -- ============================================================================
-CREATE TABLE loans (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    type TEXT NOT NULL CHECK(type IN ('home','car','personal','business','gold','education')),
-    lender TEXT NOT NULL,
-    principal REAL NOT NULL,
-    rate_pa REAL NOT NULL,
-    tenure_months INTEGER NOT NULL,
-    start_date TEXT NOT NULL,
-    emi REAL,
-    remaining_principal REAL,
-    grace_days INTEGER DEFAULT 5,
-    late_fee_fixed REAL DEFAULT 0,
-    late_fee_percent REAL DEFAULT 0,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','closed','defaulted')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO loans VALUES
 ('loan-home-vipul', 'entity-vipul', 'home',   'HDFC Bank',  4000000, 8.5,  240, '2022-01-15', 34700, 3520000, 5, 590, 0, 'active', '2024-01-01'),
 ('loan-car-vipul',  'entity-vipul', 'car',    'HDFC Bank',   800000, 9.2,   60, '2023-03-10', 16700,  510000, 3, 350, 0, 'active', '2024-01-01'),
 ('loan-business-cc','entity-kirana','business','Bank of Baroda',1000000,10.5, 36,  '2023-07-01', 32500,  650000, 7, 1000, 0, 'active', '2024-01-01');
 
-CREATE TABLE loan_repayments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    loan_id TEXT NOT NULL REFERENCES loans(id),
-    date TEXT NOT NULL,
-    amount REAL NOT NULL,
-    principal_component REAL NOT NULL,
-    interest_component REAL NOT NULL,
-    is_prepayment INTEGER DEFAULT 0,
-    late_fee REAL DEFAULT 0,
-    status TEXT DEFAULT 'paid' CHECK(status IN ('paid','due','missed','late')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 -- Sample repayments for home loan (last 3 months)
 INSERT INTO loan_repayments (loan_id, date, amount, principal_component, interest_component, is_prepayment, late_fee, status) VALUES
@@ -472,51 +329,17 @@ INSERT INTO loan_repayments (loan_id, date, amount, principal_component, interes
 ('loan-car-vipul',  '2025-05-05', 16700,  12000,  4700,  0, 0, 'paid');
 
 -- Asset pledges (loan collateral)
-CREATE TABLE asset_pledges (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    asset_type TEXT NOT NULL CHECK(asset_type IN ('gold','property','fd','holding')),
-    asset_id TEXT NOT NULL,
-    loan_id TEXT REFERENCES loans(id),
-    pledged_date TEXT NOT NULL,
-    released_date TEXT,
-    pledged_value REAL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 -- No active pledges in demo (gold-coins were pledged earlier but released)
 
 -- ============================================================================
 -- REAL ESTATE
 -- ============================================================================
-CREATE TABLE properties (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('plot','flat','commercial','agricultural','shop','office')),
-    address TEXT,
-    buy_date TEXT,
-    buy_price REAL,
-    current_value REAL,
-    area_sqft REAL,
-    ownership_json TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO properties VALUES
 ('prop-family-home',  'entity-bhupendra','Family Home Vadodara', 'flat', 'Fatehpura, Vadodara 390002', '1998-01-01', 1200000, 8000000, 1800, '{"entity-bhupendra":50,"entity-raman":50}', '2024-01-01'),
 ('prop-village-land', 'entity-bhupendra','Village Agricultural Land', 'agricultural', 'Near Karjan, Vadodara Dist', '1995-01-01', 80000, 3000000, 43560, '{"entity-bhupendra":50,"entity-raman":50}', '2024-01-01'),
 ('prop-vipul-home',   'entity-vipul',    'Vipul+Rina Flat', 'flat', 'Alkapuri, Vadodara 390007', '2022-01-15', 4500000, 6500000, 1350, '{"entity-vipul":50,"entity-rina":50}', '2024-01-01');
 
-CREATE TABLE rentals (
-    id TEXT PRIMARY KEY,
-    property_id TEXT NOT NULL REFERENCES properties(id),
-    tenant_name TEXT NOT NULL,
-    monthly_rent REAL NOT NULL,
-    start_date TEXT NOT NULL,
-    end_date TEXT,
-    security_deposit REAL,
-    rent_received_by_entity_id TEXT REFERENCES entities(id),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO rentals VALUES
 ('rent-village-land', 'prop-village-land', 'Kanubhai Patel (farmer)', 24000, '2020-01-01', NULL, 50000, 'entity-bhupendra', '2024-01-01');
@@ -524,24 +347,6 @@ INSERT INTO rentals VALUES
 -- ============================================================================
 -- INSURANCE
 -- ============================================================================
-CREATE TABLE policies (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    type TEXT NOT NULL CHECK(type IN ('life','health','vehicle','term','ulip','annuity')),
-    provider TEXT NOT NULL,
-    policy_no TEXT NOT NULL,
-    sum_assured REAL,
-    premium REAL NOT NULL,
-    premium_frequency TEXT NOT NULL CHECK(premium_frequency IN ('monthly','quarterly','half-yearly','yearly','single')),
-    start_date TEXT NOT NULL,
-    maturity_date TEXT,
-    premium_payer_entity_id TEXT REFERENCES entities(id),
-    nominee_name TEXT,
-    nominee_relation TEXT,
-    nominee_entity_id TEXT REFERENCES entities(id),
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','matured','lapsed','surrendered','claimed')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO policies VALUES
 ('lic-bhupendra-anand',  'entity-bhupendra','life',    'LIC',     '9101234567', 1000000, 12500, 'quarterly',    '2005-04-01', '2030-04-01', 'entity-kokila', 'Kokila Shah', 'spouse', 'entity-kokila', 'active', '2024-01-01'),
@@ -554,15 +359,6 @@ INSERT INTO policies VALUES
 ('annuity-raman',        'entity-raman',    'annuity', 'LIC',     'JeevanDhara-123',NULL,  0, 'monthly',      '1998-01-01', NULL,        'entity-raman', 'Bhupendra Shah','son','entity-bhupendra','active','2024-01-01'),
 ('health-raman',         'entity-raman',    'health',  'Star Health','SH87654321', 200000,  8200, 'yearly',       '2020-01-01', NULL,        'entity-vipul',  NULL, NULL, NULL, 'active', '2024-01-01');
 
-CREATE TABLE premium_payments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    policy_id TEXT NOT NULL REFERENCES policies(id),
-    due_date TEXT NOT NULL,
-    paid_date TEXT,
-    amount REAL NOT NULL,
-    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','paid','missed','grace')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 -- Recent premiums paid
 INSERT INTO premium_payments VALUES
@@ -578,25 +374,6 @@ INSERT INTO premium_payments VALUES
 (10,'lic-bhupendra-lakshya','2025-12-01', NULL,           8200, 'pending', datetime('now'));
 
 -- Insurance claims
-CREATE TABLE insurance_claims (
-    id TEXT PRIMARY KEY,
-    policy_id TEXT NOT NULL REFERENCES policies(id),
-    claim_type TEXT NOT NULL CHECK(claim_type IN ('cashless','reimbursement','maturity','death')),
-    hospital_name TEXT,
-    admission_date TEXT,
-    discharge_date TEXT,
-    total_bill REAL,
-    claimed_amount REAL,
-    approved_amount REAL,
-    cashless_amount REAL DEFAULT 0,
-    reimbursement_amount REAL DEFAULT 0,
-    out_of_pocket REAL DEFAULT 0,
-    status TEXT DEFAULT 'filed' CHECK(status IN ('filed','approved','partially_approved','rejected','paid','pending')),
-    filed_date TEXT,
-    settled_date TEXT,
-    narration TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 -- Sample: Raman had a minor claim in March 2025
 INSERT INTO insurance_claims VALUES
@@ -605,16 +382,6 @@ INSERT INTO insurance_claims VALUES
 -- ============================================================================
 -- FAMILY MEMBERS
 -- ============================================================================
-CREATE TABLE family_members (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    pan TEXT,
-    dob TEXT,
-    relation TEXT NOT NULL,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','deceased','moved_out')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO family_members VALUES
 ('member-bhupendra','entity-bhupendra','Bhupendra Shah','BBAPS1234E','1963-03-15','head','active','2024-01-01'),
@@ -627,37 +394,11 @@ INSERT INTO family_members VALUES
 ('member-meera',    'entity-meera',    'Meera Shah',     NULL,        '2013-09-12','granddaughter','active','2024-01-01'),
 ('member-aryan',    'entity-aryan',    'Aryan Shah',     NULL,        '2017-03-04','grandson','active','2024-01-01');
 
--- Expense splits
-CREATE TABLE expense_splits (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    description TEXT NOT NULL,
-    date TEXT NOT NULL,
-    total_amount REAL NOT NULL,
-    paid_by_member_id TEXT NOT NULL REFERENCES family_members(id),
-    created_at TEXT DEFAULT (datetime('now'))
-);
-
-CREATE TABLE expense_split_lines (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    split_id INTEGER NOT NULL REFERENCES expense_splits(id),
-    member_id TEXT NOT NULL REFERENCES family_members(id),
-    amount REAL NOT NULL,
-    settled INTEGER DEFAULT 0
-);
+-- Expense splits (none seeded in the demo yet)
 
 -- ============================================================================
 -- DOCUMENTS
 -- ============================================================================
-CREATE TABLE documents (
-    id TEXT PRIMARY KEY,
-    file_path TEXT NOT NULL,
-    original_name TEXT,
-    category TEXT NOT NULL CHECK(category IN ('identity','property','tax','insurance','loan','invoice','investment','other')),
-    entity_id TEXT REFERENCES entities(id),
-    added_date TEXT DEFAULT (datetime('now')),
-    encrypted INTEGER DEFAULT 0,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO documents VALUES
 ('doc-bhupendra-pan',     '~/.dokfin/vault/bhupendra_pan.pdf',       'PAN_Bhupendra.pdf',       'identity',   'entity-bhupendra','2024-01-15', 1, '2024-01-15'),
@@ -677,11 +418,6 @@ INSERT INTO documents VALUES
 ('doc-itr-2024-rina',     '~/.dokfin/vault/itr_2024_rina.pdf',       'ITR_Rina_FY2023-24.pdf',   'tax',        'entity-rina',      '2024-07-30', 1, '2024-07-30'),
 ('doc-marriage-priya',    '~/.dokfin/vault/priya_marriage_cert.pdf', 'MarriageCert_Priya_Rohan.pdf','other',  'entity-priya',     '2024-02-14', 1, '2024-02-14');
 
-CREATE TABLE document_tags (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    document_id TEXT NOT NULL REFERENCES documents(id),
-    tag TEXT NOT NULL
-);
 INSERT INTO document_tags (document_id, tag) VALUES
 ('doc-bhupendra-pan', 'pan'), ('doc-bhupendra-pan', 'bhupendra'), ('doc-bhupendra-pan', 'expiry-2028'),
 ('doc-bhupendra-aadhaar', 'aadhaar'), ('doc-bhupendra-aadhaar', 'bhupendra'),
@@ -699,43 +435,17 @@ INSERT INTO document_tags (document_id, tag) VALUES
 ('doc-itr-2024-vipul', 'tax'), ('doc-itr-2024-vipul', 'itr'),
 ('doc-itr-2024-rina', 'tax'), ('doc-itr-2024-rina', 'itr');
 
-CREATE TABLE document_reminders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    document_id TEXT NOT NULL REFERENCES documents(id),
-    reminder_type TEXT NOT NULL CHECK(reminder_type IN ('renewal','expiry','review')),
-    due_date TEXT NOT NULL,
-    notified INTEGER DEFAULT 0,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 INSERT INTO document_reminders (document_id, reminder_type, due_date) VALUES
 ('doc-bhupendra-pan', 'renewal', '2028-03-15');
 
 -- ============================================================================
 -- BUDGETS
 -- ============================================================================
-CREATE TABLE budgets (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    period_type TEXT NOT NULL CHECK(period_type IN ('monthly','yearly','event','festival','custom')),
-    total_limit REAL NOT NULL,
-    start_date TEXT NOT NULL,
-    end_date TEXT,
-    template TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO budgets VALUES
 ('budget-household-may2025','entity-kokila', 'Household May 2025',  'monthly',  50000, '2025-05-01', '2025-05-31', NULL, '2025-05-01'),
 ('budget-priya-wedding',    'entity-bhupendra','Priya Wedding 2023','event',  1500000, '2023-01-01', '2023-12-31', 'wedding-gujarati', '2023-01-01');
 
-CREATE TABLE budget_categories (
-    id TEXT PRIMARY KEY,
-    budget_id TEXT NOT NULL REFERENCES budgets(id),
-    name TEXT NOT NULL,
-    category_limit REAL NOT NULL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES
 ('bcat-hh-grocery',    'budget-household-may2025', 'Grocery',     20000),
@@ -748,13 +458,6 @@ INSERT INTO budget_categories (id, budget_id, name, category_limit) VALUES
 ('bcat-hh-medicine',   'budget-household-may2025', 'Medicine',     2000),
 ('bcat-hh-misc',       'budget-household-may2025', 'Misc',         7300);
 
-CREATE TABLE budget_actuals (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    budget_category_id TEXT NOT NULL REFERENCES budget_categories(id),
-    month TEXT NOT NULL,
-    amount REAL NOT NULL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 INSERT INTO budget_actuals VALUES
 (1,'bcat-hh-grocery',    '2025-05', 19500, '2025-05-31'),
 (2,'bcat-hh-dairy',      '2025-05',  3800, '2025-05-31'),
@@ -767,39 +470,15 @@ INSERT INTO budget_actuals VALUES
 (9,'bcat-hh-misc',       '2025-05',  5500, '2025-05-31');
 
 -- Budget contributors (who paid for what)
-CREATE TABLE budget_contributions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    budget_id TEXT NOT NULL REFERENCES budgets(id),
-    contributor_entity_id TEXT REFERENCES entities(id),
-    amount REAL NOT NULL,
-    date TEXT,
-    narration TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
-INSERT INTO budget_contributions (id, budget_id, contributor_entity_id, amount, date, narration) VALUES
-(1,'budget-priya-wedding', 'entity-bhupendra', 1000000, '2023-02-01', 'Main wedding expenses'),
-(2,'budget-priya-wedding', 'entity-vipul',      350000, '2023-02-10', 'Jewellery contribution'),
-(3,'budget-priya-wedding', 'entity-jay',        200000, '2023-03-01', 'Mandap decoration + catering'),
-(4,'budget-priya-wedding', 'entity-vipul',        50000, '2023-03-15', 'Photographer additional');
+INSERT INTO budget_contributions (id, budget_id, contributor, amount, created_at) VALUES
+(1,'budget-priya-wedding', 'entity-bhupendra', 1000000, '2023-02-01'),
+(2,'budget-priya-wedding', 'entity-vipul',      350000, '2023-02-10'),
+(3,'budget-priya-wedding', 'entity-jay',        200000, '2023-03-01'),
+(4,'budget-priya-wedding', 'entity-vipul',        50000, '2023-03-15');
 
 -- ============================================================================
 -- ESOP TRACKING
 -- ============================================================================
-CREATE TABLE esop_grants (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    company_name TEXT NOT NULL,
-    total_shares INTEGER NOT NULL,
-    vested_shares INTEGER NOT NULL,
-    exercised_shares INTEGER DEFAULT 0,
-    strike_price REAL NOT NULL,
-    fmv REAL NOT NULL,
-    grant_date TEXT NOT NULL,
-    vesting_start TEXT NOT NULL,
-    vesting_schedule TEXT NOT NULL, -- JSON: {"frequency":"quarterly","shares_per_period":500}
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','fully_vested','exercised','expired')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO esop_grants VALUES
 ('esop-jay-startup',  'entity-jay', 'QuickShip Technologies Pvt Ltd', 8000, 4800, 0, 800, 2400, '2022-07-01', '2023-07-01', '{"frequency":"quarterly","shares_per_period":500}', 'active', '2024-01-01');
@@ -807,19 +486,6 @@ INSERT INTO esop_grants VALUES
 -- ============================================================================
 -- PPF ACCOUNTS
 -- ============================================================================
-CREATE TABLE ppf_accounts (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    account_no TEXT NOT NULL,
-    bank_post_office TEXT NOT NULL,
-    opened_date TEXT NOT NULL,
-    maturity_date TEXT NOT NULL,
-    extended_count INTEGER DEFAULT 0,
-    extension_type TEXT CHECK(extension_type IN ('with_contribution','without_contribution','none')),
-    current_balance REAL NOT NULL,
-    annual_contribution REAL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO ppf_accounts VALUES
 ('ppf-raman',  'entity-raman', 'PPF-1985-001', 'SBI Main Branch Vadodara', '1985-04-01', '2010-03-31', 3, 'without_contribution', 1850000, 0, '2024-01-01'),
@@ -830,76 +496,22 @@ INSERT INTO ppf_accounts VALUES
 -- ============================================================================
 -- CHIT FUNDS
 -- ============================================================================
-CREATE TABLE chit_funds (
-    id TEXT PRIMARY KEY,
-    entity_id TEXT REFERENCES entities(id),
-    name TEXT NOT NULL,
-    total_months INTEGER NOT NULL,
-    monthly_amount REAL NOT NULL,
-    start_date TEXT NOT NULL,
-    current_month INTEGER DEFAULT 1,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','completed','defaulted')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 -- Bhupendra participates in a chit. Let's say it's Month 14 of 30.
-INSERT INTO chit_funds VALUES
-('chit-vadodara-1', 'entity-bhupendra', 'Vadodara Vyapari Chit Fund Group A', 30, 10000, '2024-04-01', 14, 'active', '2024-04-01');
+INSERT INTO chit_funds (id, entity_id, name, monthly_amount, total_members, total_months, start_date, created_at) VALUES
+('chit-vadodara-1', 'entity-bhupendra', 'Vadodara Vyapari Chit Fund Group A', 10000, 4, 30, '2024-04-01', '2024-04-01');
 
-CREATE TABLE chit_members (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chit_id TEXT NOT NULL REFERENCES chit_funds(id),
-    member_name TEXT NOT NULL,
-    monthly_contribution REAL NOT NULL,
-    status TEXT DEFAULT 'active' CHECK(status IN ('active','defaulted','paid_out','won')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 INSERT INTO chit_members (chit_id, member_name, monthly_contribution, status) VALUES
 ('chit-vadodara-1', 'Bhupendra Shah',    10000, 'active'),
 ('chit-vadodara-1', 'Dineshbhai Patel',  10000, 'active'),
 ('chit-vadodara-1', 'Vijaybhai Mehta',   10000, 'defaulted'),
 ('chit-vadodara-1', 'Rameshbhai Soni',   10000, 'won');
 
-CREATE TABLE chit_auctions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chit_id TEXT NOT NULL REFERENCES chit_funds(id),
-    month_number INTEGER NOT NULL,
-    discount_amount REAL NOT NULL,
-    winner TEXT NOT NULL,
-    net_amount REAL NOT NULL,
-    auction_date TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
+-- No auctions recorded yet in the demo
 
 -- ============================================================================
 -- INVOICES (for businesses)
 -- ============================================================================
-CREATE TABLE invoices (
-    id TEXT PRIMARY KEY,
-    book_id TEXT REFERENCES books(id),
-    invoice_no TEXT NOT NULL,
-    customer_name TEXT NOT NULL,
-    customer_gstin TEXT,
-    invoice_date TEXT NOT NULL,
-    due_date TEXT,
-    total_amount REAL NOT NULL,
-    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','paid','overdue','cancelled')),
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
-CREATE TABLE invoice_items (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    invoice_id TEXT NOT NULL REFERENCES invoices(id),
-    description TEXT NOT NULL,
-    hsn_code TEXT,
-    quantity REAL DEFAULT 1,
-    rate REAL NOT NULL,
-    taxable_value REAL,
-    cgst_percent REAL DEFAULT 0,
-    sgst_percent REAL DEFAULT 0,
-    igst_percent REAL DEFAULT 0,
-    amount REAL NOT NULL,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 
 INSERT INTO invoices VALUES
 ('inv-boutique-001', 'book-priya-boutique', 'PB-2025-001', 'Meghna Patel',       NULL,          '2025-05-10', '2025-05-25', 31500, 'paid', '2025-05-10'),
@@ -914,19 +526,6 @@ INSERT INTO invoice_items VALUES
 -- ============================================================================
 -- SETTLEMENT TRACKING (for stock transactions)
 -- ============================================================================
-CREATE TABLE stock_transactions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    holding_id TEXT NOT NULL REFERENCES holdings(id),
-    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('buy','sell','bonus','split','dividend')),
-    quantity REAL NOT NULL,
-    price REAL,
-    transaction_date TEXT NOT NULL,
-    settlement_date TEXT,
-    settlement_status TEXT DEFAULT 'settled' CHECK(settlement_status IN ('pending','settled','failed')),
-    charges REAL DEFAULT 0,
-    broker TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 INSERT INTO stock_transactions VALUES
 (1,'hold-reliance','buy',  50, 2450,'2023-06-15','2023-06-17','settled', 25,'zerodha','2023-06-15'),
 (2,'hold-reliance','buy', 100, 2450,'2023-09-10','2023-09-12','settled', 45,'zerodha','2023-09-10'),
@@ -939,32 +538,11 @@ INSERT INTO stock_transactions VALUES
 -- ============================================================================
 -- CROSS-BOOK REFERENCES (future transfers)
 -- ============================================================================
-CREATE TABLE cross_book_refs (
-    id TEXT PRIMARY KEY,
-    from_book_id TEXT NOT NULL REFERENCES books(id),
-    to_book_id TEXT NOT NULL REFERENCES books(id),
-    from_entry_id INTEGER REFERENCES entries(id),
-    to_entry_id INTEGER REFERENCES entries(id),
-    uuid TEXT NOT NULL UNIQUE,
-    amount REAL NOT NULL,
-    narration TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 -- No cross-book transfers in demo yet — created when first xfer occurs
 
 -- ============================================================================
 -- COPORATE ACTIONS
 -- ============================================================================
-CREATE TABLE corporate_actions (
-    id TEXT PRIMARY KEY,
-    holding_id TEXT REFERENCES holdings(id),
-    action_type TEXT NOT NULL CHECK(action_type IN ('bonus','split','rights','dividend','buyback','merger')),
-    ratio TEXT,
-    ex_date TEXT NOT NULL,
-    record_date TEXT,
-    applied INTEGER DEFAULT 0,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 -- TCS announced ₹28/sh dividend
 INSERT INTO corporate_actions VALUES
 ('corp-tcs-div-may2025', 'hold-tcs', 'dividend', NULL, '2025-05-20', '2025-05-22', 0, '2025-05-15'),
@@ -973,14 +551,6 @@ INSERT INTO corporate_actions VALUES
 -- ============================================================================
 -- ENTITY-DOCUMENT REFERENCES (where is a document referenced?)
 -- ============================================================================
-CREATE TABLE entity_references (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    entity_type TEXT NOT NULL,
-    entity_id TEXT NOT NULL,
-    doc_id TEXT NOT NULL REFERENCES documents(id),
-    field_name TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-);
 INSERT INTO entity_references (id, entity_type, entity_id, doc_id, field_name) VALUES
 (1,'loan','loan-home-vipul','doc-home-loan-agreement','agreement_doc'),
 (2,'policy','lic-bhupendra-anand','doc-lic-bhupendra','policy_doc'),
@@ -990,21 +560,3 @@ INSERT INTO entity_references (id, entity_type, entity_id, doc_id, field_name) V
 -- ============================================================================
 -- FLAG: create all indexes for common queries
 -- ============================================================================
-CREATE INDEX idx_entries_book_date ON entries(book_id, date);
-CREATE INDEX idx_entry_lines_entry ON entry_lines(entry_id);
-CREATE INDEX idx_entry_lines_account ON entry_lines(account_id);
-CREATE INDEX idx_holdings_entity ON holdings(entity_id);
-CREATE INDEX idx_holdings_type ON holdings(type);
-CREATE INDEX idx_gold_owner ON gold_holdings(owner_entity_id);
-CREATE INDEX idx_policies_entity ON policies(entity_id);
-CREATE INDEX idx_premium_due ON premium_payments(due_date, status);
-CREATE INDEX idx_loans_status ON loans(status);
-CREATE INDEX idx_loan_repayments_loan ON loan_repayments(loan_id, date);
-CREATE INDEX idx_documents_category ON documents(category);
-CREATE INDEX idx_doc_tags_tag ON document_tags(tag);
-CREATE INDEX idx_fno_expiry ON fno_positions(expiry, status);
-CREATE INDEX idx_budget_actuals_month ON budget_actuals(month);
-CREATE INDEX idx_invoices_status ON invoices(status);
-CREATE INDEX idx_goals_entity ON goals(entity_id);
-CREATE INDEX idx_corp_actions_ex_date ON corporate_actions(ex_date, applied);
-CREATE INDEX idx_ppf_entity ON ppf_accounts(entity_id);

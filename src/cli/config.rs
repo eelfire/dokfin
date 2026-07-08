@@ -77,6 +77,7 @@ pub fn run(cmd: ConfigSubCmd, format: &OutputFormat, out: &mut dyn std::io::Writ
             }
 
             let conn = rusqlite::Connection::open(&db_path)?;
+            db::initialize(&conn)?;
             conn.execute_batch(include_str!("../../demo/seed.sql"))?;
 
             format.write_message(out, &format!("Demo database loaded at {}", db_path.display()))?;

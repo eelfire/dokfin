@@ -1413,6 +1413,52 @@ fn test_config_seed_demo_networth() {
 }
 
 #[test]
+fn test_config_seed_demo_budget_contributions_and_chit() {
+    let dir = tempdir().unwrap();
+    let db_path = test_db_path(&dir);
+
+    let mut cmd = Command::cargo_bin("dokfin").unwrap();
+    cmd.arg("-D").arg(db_path.to_str().unwrap());
+    cmd.args(["config", "seed-demo", "--force"]);
+    cmd.assert().success();
+
+    // budget_contributions: seed data must be readable through the real (migration) schema
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "contributions", "budget-priya-wedding", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let contributions: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rows = contributions.as_array().unwrap();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0]["contributor"], "entity-bhupendra");
+    assert_eq!(rows[0]["amount"], 1000000.0);
+
+    // chit_funds: seed data must satisfy the migration's NOT NULL total_members column
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let funds: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(funds[0]["id"], "chit-vadodara-1");
+    assert_eq!(funds[0]["total_members"], 4);
+
+    // tables the migration adds that seed.sql never created must exist and be queryable
+    for args in [
+        vec!["sip", "list"],
+        vec!["retirement", "plan", "list"],
+        vec!["snapshot", "list"],
+    ] {
+        let mut cmd = dokfin(&dir);
+        cmd.args(&args).arg("--format").arg("json");
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{:?} failed: {}", args, String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[test]
 fn test_budget_contribute_on_fresh_db() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);
