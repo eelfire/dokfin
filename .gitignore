@@ -1,2 +1,6 @@
 /target
 *.db
+
+# Tool output (graphify knowledge graph, playwright MCP session dumps)
+graphify-out/
+.playwright-cli/
