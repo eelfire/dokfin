@@ -1,6 +1,6 @@
 # Web UX Redesign — Guided Add-Flows Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace Home's quick-action buttons (which currently just navigate to the existing raw forms) with three guided bottom-sheet flows — Add Expense, Split a Bill, Contribute — built from the design spec's amount-first, tap-not-type pattern. This is the change that actually fixes the original complaint: no more typing IDs or inventing your own slug for the things families do most often.
 
@@ -28,7 +28,7 @@ Uses the native `<dialog>` element: `showModal()` gives a backdrop, focus trap, 
 **Interfaces:**
 - Produces: `<BottomSheet bind:open={showSheet} title="Add Expense"> ...content... </BottomSheet>` — content is a named default slot (Svelte 5 `{@render children()}`), closes on backdrop click, Escape, or setting `open = false` from the parent.
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/BottomSheet.svelte -->
@@ -101,12 +101,12 @@ Uses the native `<dialog>` element: `showModal()` gives a backdrop, focus trap, 
 </style>
 ```
 
-- [ ] **Step 2: Build to verify it compiles**
+- [x] **Step 2: Build to verify it compiles**
 
 Run: `cd web && bun run build`
 Expected: builds clean. (Nothing renders `BottomSheet` yet — this only proves the component itself compiles.)
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add web/src/lib/BottomSheet.svelte
@@ -123,7 +123,7 @@ git commit -m "feat(web): add BottomSheet component (native <dialog>-based)"
 **Interfaces:**
 - Produces: `<AmountInput bind:value={amount} />` — `value` is a plain number (or empty string while the field is blank), matching what `$bindable` numeric inputs already do elsewhere in this codebase (e.g. `f.type === 'number'` fields in `DomainPage.svelte`).
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/AmountInput.svelte -->
@@ -174,7 +174,7 @@ git commit -m "feat(web): add BottomSheet component (native <dialog>-based)"
 </style>
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add web/src/lib/AmountInput.svelte
@@ -193,7 +193,7 @@ Single-select (category, paid-by, pot) and multi-select (split among) from one c
 **Interfaces:**
 - Produces: `<ChipPicker options={[{id, label, icon?, initials?, iconBg, iconColor}]} bind:value={selected} multiple={false} />` — `value` is a string id in single mode, an array of ids in multi mode.
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/ChipPicker.svelte -->
@@ -273,7 +273,7 @@ Single-select (category, paid-by, pot) and multi-select (split among) from one c
 </style>
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add web/src/lib/ChipPicker.svelte
@@ -292,7 +292,7 @@ Without this, a freshly onboarded family (not using the demo dataset) has only o
 **Interfaces:**
 - Consumes: `ledger account create --id <id> --book <book> --name <name> --type expense --parent-id acct-expense` (existing command, `parent_id` verified present on `AccountCreateArgs` in `src/cli/ledger.rs`).
 
-- [ ] **Step 1: Extend the account-creation loop**
+- [x] **Step 1: Extend the account-creation loop**
 
 In `web/src/lib/SetupPage.svelte`, find:
 
@@ -331,12 +331,12 @@ Replace with:
       }
 ```
 
-- [ ] **Step 2: Build and verify**
+- [x] **Step 2: Build and verify**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add web/src/lib/SetupPage.svelte
@@ -360,7 +360,7 @@ schema's parent_id column — families can still add more later."
 - Consumes: `BottomSheet`, `AmountInput`, `ChipPicker` (Tasks 1-3); `loadAccounts(bookId)` from `references.js` (existing); `exec` from `api.js`.
 - Produces: on submit, calls `ledger entry create --book <id> --date <date> --narration <note or category label> --lines "<expense_acct>:d:<amt>,<paid_by_acct>:c:<amt>"` — verified against `EntryCreateArgs`/`parse_entry_lines` in `src/cli/ledger.rs` (`account_id:d|c:amount` format, comma-delimited `--lines`).
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/AddExpenseSheet.svelte -->
@@ -521,7 +521,7 @@ schema's parent_id column — families can still add more later."
 </style>
 ```
 
-- [ ] **Step 2: Check the `expense.field.category`/`common.date`/`common.note` translation keys**
+- [x] **Step 2: Check the `expense.field.category`/`common.date`/`common.note` translation keys**
 
 Run: `grep -n '"expense.field.category"\|"common.date"\|"common.note"\|"error.required"\|"action.add"' web/src/locales/en.json`
 
@@ -546,7 +546,7 @@ hi.json:
 
 (`error.required` and `action.add` already exist — confirmed used by `DomainPage.svelte` today.)
 
-- [ ] **Step 3: Wire into Home's first quick action**
+- [x] **Step 3: Wire into Home's first quick action**
 
 In `web/src/lib/Home.svelte`, this needs: (a) importing `AddExpenseSheet`, (b) tracking which book to operate on (reuse the same "book with the most activity" resolution from the foundation plan — store it in a variable instead of only using it inline), (c) local `open` state, (d) changing the first action's behavior from `href` navigation to opening the sheet.
 
@@ -597,7 +597,7 @@ Add the sheet to the markup, right after `<QuickActionGrid {actions} />`:
     <AddExpenseSheet bind:open={addExpenseOpen} bookId={primaryBookId} onSaved={load} />
 ```
 
-- [ ] **Step 4: Update `QuickActionGrid` to support `onClick` alongside `href`**
+- [x] **Step 4: Update `QuickActionGrid` to support `onClick` alongside `href`**
 
 In `web/src/lib/QuickActionGrid.svelte`, change:
 
@@ -611,13 +611,13 @@ to:
     <button type="button" class="quick-action" onclick={() => a.onClick ? a.onClick() : navigate(a.href)}>
 ```
 
-- [ ] **Step 5: Build and manually verify**
+- [x] **Step 5: Build and manually verify**
 
 Run: `cd web && bun run build`
 
 Then follow Task 8's browser verification for this specific flow (don't do a separate ad hoc check here — Task 8 covers all three sheets together against seeded data).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/lib/AddExpenseSheet.svelte web/src/lib/Home.svelte web/src/lib/QuickActionGrid.svelte web/src/locales/en.json web/src/locales/gu.json web/src/locales/hi.json
@@ -641,7 +641,7 @@ entry — same command the raw Journal Entry page already uses."
 - Consumes: `exec(['family', 'list'])` (existing, returns `FamilyMember[]` with `.name`); `BottomSheet`, `AmountInput`, `ChipPicker`.
 - Produces: `expense create --id <auto> --name <desc> --total <amt> --paid-by <name> --date <date> --member <name:share> [--member <name:share> ...]` — verified against `ExpenseCreateArgs` in `src/cli/expense.rs` (`--member` is `Vec<String>`, each parsed as `name:amount` by `models::expense_split::create`).
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/SplitBillSheet.svelte -->
@@ -790,7 +790,7 @@ entry — same command the raw Journal Entry page already uses."
 </style>
 ```
 
-- [ ] **Step 2: Wire into Home's second quick action**
+- [x] **Step 2: Wire into Home's second quick action**
 
 In `web/src/lib/Home.svelte`:
 
@@ -814,12 +814,12 @@ Add to markup:
     <SplitBillSheet bind:open={splitBillOpen} onSaved={load} />
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/lib/SplitBillSheet.svelte web/src/lib/Home.svelte
@@ -846,7 +846,7 @@ Scoped to budget pots only, per the spec's correction — chit funds don't have 
 - Consumes: `exec(['budget', 'list'])` (existing, `BudgetSummary[]`); `exec(['family', 'list'])` for the contributor picker.
 - Produces: `budget contribute --budget-id <id> --contributor <name> --amount <amt>` — verified against `BudgetContributeArgs` in `src/cli/budget.rs`.
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```svelte
 <!-- web/src/lib/ContributeSheet.svelte -->
@@ -955,7 +955,7 @@ Scoped to budget pots only, per the spec's correction — chit funds don't have 
 
 Check `budget_contribute.field.contributor` exists: `grep -n '"budget_contribute.field.contributor"' web/src/locales/en.json` (it's used by `budget-contribute.js`'s existing config, so it should already be present — if not, add `"budget_contribute.field.contributor": "Contributor"` and gu/hi equivalents next to the other `budget_contribute.field.*` keys).
 
-- [ ] **Step 2: Wire into Home's third quick action**
+- [x] **Step 2: Wire into Home's third quick action**
 
 In `web/src/lib/Home.svelte`:
 
@@ -979,12 +979,12 @@ Add to markup:
     <ContributeSheet bind:open={contributeOpen} onSaved={load} />
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: builds clean.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/lib/ContributeSheet.svelte web/src/lib/Home.svelte
@@ -999,7 +999,7 @@ funds have no per-month payment command today."
 
 ### Task 8: Full browser verification
 
-- [ ] **Step 1: Build and launch against seeded demo data**
+- [x] **Step 1: Build and launch against seeded demo data**
 
 ```bash
 cd /home/eelfire/ouch/dokfin
@@ -1009,7 +1009,7 @@ cargo run -- -D /tmp/dokfin-flows-check.db config seed-demo --force
 cargo run -- -D /tmp/dokfin-flows-check.db serve --static-dir web/dist --port 5096
 ```
 
-- [ ] **Step 2: Drive each of the three flows end-to-end with Playwright and cross-check the result via the API**
+- [x] **Step 2: Drive each of the three flows end-to-end with Playwright and cross-check the result via the API**
 
 For each flow: open Home, click the quick action, verify the sheet opens (native `<dialog>` — check `page.locator('dialog[open]')` is visible), fill in the fields (amount via `fill`, chips via `click` on `.chip` elements matching the option's label), submit, verify the sheet closes and Home's activity/data reflects the new record. Then confirm via a direct API call that matches Task 5/6/7's documented command:
 
@@ -1028,11 +1028,11 @@ curl -s -X POST http://localhost:5096/api/exec -H 'content-type: application/jso
   -d '{"args":["budget","contributions","<budget-id-used>"]}' | head -c 400
 ```
 
-- [ ] **Step 3: Verify no console errors across the three flows**
+- [x] **Step 3: Verify no console errors across the three flows**
 
 Use `page.on('pageerror')`/`page.on('console')` per this session's established pattern; confirm empty on all three sheet interactions.
 
-- [ ] **Step 4: Verify the empty-database case doesn't crash**
+- [x] **Step 4: Verify the empty-database case doesn't crash**
 
 ```bash
 cargo run -- -D /tmp/dokfin-flows-check-empty.db config init --force
@@ -1041,11 +1041,11 @@ cargo run -- -D /tmp/dokfin-flows-check-empty.db serve --static-dir web/dist --p
 
 Run Setup (Task 4's extended flow) against this empty DB, confirm the 4 default expense categories get created (`curl ... ledger account list --book <the-new-book-id>` shows `acct-expense-grocery` etc.), then open the Add Expense sheet and confirm the category chips show those 4 categories.
 
-- [ ] **Step 5: Regression-check a couple of untouched pages, then stop both servers**
+- [x] **Step 5: Regression-check a couple of untouched pages, then stop both servers**
 
 Navigate to `#/chit` and `#/insurance`, confirm no console errors. Kill both `cargo run -- serve` processes from Steps 1 and 4.
 
-- [ ] **Step 6: Run the Rust suite once more**
+- [x] **Step 6: Run the Rust suite once more**
 
 Run: `cargo test`
 Expected: all tests pass (no Rust changes in this plan, so this should be unaffected — but confirming nothing else broke is cheap).
