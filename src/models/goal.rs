@@ -15,7 +15,7 @@ pub struct GoalSummary {
 pub fn list_by_entity(conn: &Connection, entity_id: &str) -> anyhow::Result<Vec<GoalSummary>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, target_amount, current_amount, target_date, status FROM goals \
-         WHERE entity_id = ?1 ORDER BY target_date",
+         WHERE entity_id = ?1 AND archived_at IS NULL ORDER BY target_date",
     )?;
 
     let rows = stmt.query_map(params![entity_id], |row| {
@@ -39,7 +39,7 @@ pub fn list_by_entity(conn: &Connection, entity_id: &str) -> anyhow::Result<Vec<
 pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<GoalSummary>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, target_amount, current_amount, target_date, status FROM goals \
-         ORDER BY target_date",
+         WHERE archived_at IS NULL ORDER BY target_date",
     )?;
 
     let rows = stmt.query_map([], |row| {

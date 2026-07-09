@@ -619,6 +619,69 @@ fn test_goal_list_and_create() {
 }
 
 #[test]
+fn test_goal_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "create", "--id", "g1", "--name", "Car", "--target-amount", "500000", "--target-date", "2027-01-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "update", "g1", "--name", "Car Updated", "--target-amount", "600000"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let goals: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(goals.len(), 1);
+    assert_eq!(goals[0]["name"], "Car Updated");
+    assert_eq!(goals[0]["target_amount"], 600000.0);
+}
+
+#[test]
+fn test_goal_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_goal_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "create", "--id", "g1", "--name", "Car", "--target-amount", "500000", "--target-date", "2027-01-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "delete", "g1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let goals: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(goals.len(), 0);
+}
+
+#[test]
+fn test_goal_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["goal", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_report_allocation_and_summary() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);
