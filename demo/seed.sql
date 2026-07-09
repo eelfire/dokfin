@@ -9,7 +9,7 @@ PRAGMA foreign_keys = ON;
 -- ENTITIES
 -- ============================================================================
 
-INSERT INTO entities VALUES
+INSERT INTO entities (id, name, type, pan, aadhaar, dob, status, dod, parent_entity_id, created_at) VALUES
 ('entity-bhupendra',  'Bhupendra Shah',      'individual', 'BBAPS1234E', '1234-5678-9012', '1963-03-15', 'active', NULL, NULL, '2024-01-01'),
 ('entity-kokila',     'Kokila Shah',          'individual', NULL,          '2345-6789-0123', '1967-08-22', 'active', NULL, NULL, '2024-01-01'),
 ('entity-vipul',      'Vipul Shah',           'individual', 'BMQPS5678F', '3456-7890-1234', '1988-11-05', 'active', NULL, NULL, '2024-01-01'),
@@ -45,7 +45,7 @@ INSERT INTO entity_members (entity_id, member_entity_id, role) VALUES
 -- BOOKS (one per entity/economic unit)
 -- ============================================================================
 
-INSERT INTO books VALUES
+INSERT INTO books (id, entity_id, name, currency, fiscal_year_start, created_at) VALUES
 ('book-family',        NULL,                'Shah Family',     'INR', '04-01', '2024-01-01'),
 ('book-kirana',        'entity-kirana',     'General Stores',  'INR', '11-01', '2024-01-01'), -- Kartak Sud 1 ~Nov 1
 ('book-vipul-ca',      'entity-vipul-ca',   'CA Firm',         'INR', '04-01', '2024-01-01'),
@@ -59,7 +59,7 @@ INSERT INTO books VALUES
 -- ============================================================================
 
 -- Family book accounts
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-family-bank-bob-sav',        'book-family', 'Bank:BoB:Savings',            'asset', NULL, '{"bank":"Bank of Baroda","acct_no":"12345678902","holder":"Bhupendra"}', '2024-01-01'),
 ('acct-family-bank-bob-joint',      'book-family', 'Bank:BoB:Joint',              'asset', NULL, '{"bank":"Bank of Baroda","acct_no":"12345678903","holder":"Bhupendra+Kokila"}', '2024-01-01'),
 ('acct-family-bank-hdfc-vipul',     'book-family', 'Bank:HDFC:Vipul',             'asset', NULL, '{"bank":"HDFC","acct_no":"50100234567","holder":"Vipul"}', '2024-01-01'),
@@ -93,7 +93,7 @@ INSERT INTO accounts VALUES
 ('acct-family-income-kirana',       'book-family', 'Income:Kirana:Bhupendra',   'income',  NULL, NULL, '2024-01-01');
 
 -- Kirana store book accounts
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-kirana-bank-current',       'book-kirana', 'Bank:BoB:Current',           'asset',  NULL, '{"bank":"Bank of Baroda","acct_no":"12345678901"}', '2024-01-01'),
 ('acct-kirana-inventory',          'book-kirana', 'Inventory:Stock',            'asset',  NULL, '{"est_value":300000}', '2024-01-01'),
 ('acct-kirana-furniture',          'book-kirana', 'FixedAsset:Furniture',       'asset',  NULL, '{"est_value":75000}', '2024-01-01'),
@@ -108,7 +108,7 @@ INSERT INTO accounts VALUES
 ('acct-kirana-equity',             'book-kirana', 'Equity:Bhupendra',           'equity',  NULL, NULL, '2024-01-01');
 
 -- Vipul CA firm accounts
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-vipul-ca-bank',            'book-vipul-ca', 'Bank:HDFC:CA',              'asset',    NULL, '{"acct_no":"50100999000"}', '2024-01-01'),
 ('acct-vipul-ca-receivable',      'book-vipul-ca', 'Receivable:Clients',        'asset',    NULL, NULL, '2024-01-01'),
 ('acct-vipul-ca-fees',            'book-vipul-ca', 'Income:ProfessionalFees',   'income',   NULL, NULL, '2024-01-01'),
@@ -119,7 +119,7 @@ INSERT INTO accounts VALUES
 ('acct-vipul-ca-equity',          'book-vipul-ca', 'Equity:Vipul',              'equity',    NULL, NULL, '2024-01-01');
 
 -- Priya Boutique accounts
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-boutique-bank',            'book-priya-boutique', 'Bank:SBI:Boutique',   'asset',    NULL, '{"acct_no":"30555666000"}', '2024-01-01'),
 ('acct-boutique-inventory',       'book-priya-boutique', 'Inventory:RawMaterial','asset',   NULL, '{"est_value":250000}', '2024-01-01'),
 ('acct-boutique-receivable',      'book-priya-boutique', 'Receivable:Clients',  'asset',    NULL, NULL, '2024-01-01'),
@@ -131,7 +131,7 @@ INSERT INTO accounts VALUES
 ('acct-boutique-equity',          'book-priya-boutique', 'Equity:Priya',        'equity',    NULL, NULL, '2024-01-01');
 
 -- Shah HUF accounts
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-huf-bank',                 'book-shah-huf', 'Bank:SBI:HUF',              'asset',    NULL, '{"acct_no":"40012345000"}', '2024-01-01'),
 ('acct-huf-fd',                   'book-shah-huf', 'FixedDeposit:SBI',          'asset',    NULL, NULL, '2024-01-01'),
 ('acct-huf-gold',                 'book-shah-huf', 'Gold:Physical:200g',        'asset',    NULL, NULL, '2024-01-01'),
@@ -141,7 +141,7 @@ INSERT INTO accounts VALUES
 ('acct-huf-equity',               'book-shah-huf', 'Equity:HUF:Corpus',         'equity',    NULL, NULL, '2024-01-01');
 
 -- Vipul Personal book (trading)
-INSERT INTO accounts VALUES
+INSERT INTO accounts (id, book_id, name, type, parent_id, meta_json, created_at) VALUES
 ('acct-vipul-bank-kotak',         'book-vipul-personal', 'Bank:Kotak:Trading',  'asset',    NULL, '{"acct_no":"KOTAK-12345"}', '2024-01-01'),
 ('acct-vipul-ppf',                'book-vipul-personal', 'PPF:ICICI',            'asset',    NULL, NULL, '2024-01-01'),
 ('acct-vipul-mf',                 'book-vipul-personal', 'MutualFunds:Value',    'asset',    NULL, NULL, '2024-01-01'),
@@ -248,7 +248,7 @@ INSERT INTO entry_lines (entry_id, account_id, amount, side) VALUES
 -- PORTFOLIO HOLDINGS
 -- ============================================================================
 
-INSERT INTO holdings VALUES
+INSERT INTO holdings (id, entity_id, type, symbol, name, quantity, avg_price, buy_date, broker, owner_entity_id, ownership_type, joint_owners_json, goal_id, created_at) VALUES
 -- Vipul's stocks
 ('hold-reliance',   'entity-vipul', 'stock', 'RELIANCE', 'Reliance Industries', 150, 2450.00, '2023-06-15', 'zerodha', 'entity-vipul', 'sole', NULL, NULL, '2024-01-01'),
 ('hold-hdfcbank',   'entity-vipul', 'stock', 'HDFCBANK', 'HDFC Bank',           200, 1520.00, '2023-08-20', 'zerodha', 'entity-vipul', 'sole', NULL, NULL, '2024-01-01'),
@@ -302,7 +302,7 @@ INSERT INTO gold_holdings VALUES
 -- GOALS
 -- ============================================================================
 
-INSERT INTO goals VALUES
+INSERT INTO goals (id, entity_id, name, target_amount, current_amount, target_date, status, created_at) VALUES
 ('goal-meera-edu',    'entity-rina',  'Meera College 2030',        1500000, 965000,  '2030-06-01', 'active', '2024-01-01'),
 ('goal-aryan-edu',    'entity-rina',  'Aryan College 2034',        1200000, 210000,  '2034-06-01', 'active', '2024-01-01'),
 ('goal-priya-boutique','entity-priya','Boutique Expansion 2027',    500000, 65000,  '2027-01-01', 'active', '2024-01-01'),
@@ -383,7 +383,7 @@ INSERT INTO insurance_claims VALUES
 -- FAMILY MEMBERS
 -- ============================================================================
 
-INSERT INTO family_members VALUES
+INSERT INTO family_members (id, entity_id, name, pan, dob, relation, status, created_at) VALUES
 ('member-bhupendra','entity-bhupendra','Bhupendra Shah','BBAPS1234E','1963-03-15','head','active','2024-01-01'),
 ('member-kokila',   'entity-kokila',   'Kokila Shah',   NULL,        '1967-08-22','spouse','active','2024-01-01'),
 ('member-vipul',    'entity-vipul',    'Vipul Shah',     'BMQPS5678F','1988-11-05','son','active','2024-01-01'),
@@ -442,7 +442,7 @@ INSERT INTO document_reminders (document_id, reminder_type, due_date) VALUES
 -- BUDGETS
 -- ============================================================================
 
-INSERT INTO budgets VALUES
+INSERT INTO budgets (id, entity_id, name, period_type, total_limit, start_date, end_date, template, created_at) VALUES
 ('budget-household-may2025','entity-kokila', 'Household May 2025',  'monthly',  50000, '2025-05-01', '2025-05-31', NULL, '2025-05-01'),
 ('budget-priya-wedding',    'entity-bhupendra','Priya Wedding 2023','event',  1500000, '2023-01-01', '2023-12-31', 'wedding-gujarati', '2023-01-01');
 

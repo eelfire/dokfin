@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS entities (
     status TEXT DEFAULT 'active' CHECK(status IN ('active','deceased','dissolved','dormant')),
     dod TEXT,
     parent_entity_id TEXT REFERENCES entities(id),
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS books (
     name TEXT NOT NULL,
     currency TEXT DEFAULT 'INR',
     fiscal_year_start TEXT DEFAULT '04-01',
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -38,6 +40,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     type TEXT NOT NULL CHECK(type IN ('asset','liability','income','expense','equity')),
     parent_id TEXT REFERENCES accounts(id),
     meta_json TEXT,
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -76,6 +79,7 @@ CREATE TABLE IF NOT EXISTS holdings (
     ownership_type TEXT DEFAULT 'sole' CHECK(ownership_type IN ('sole','joint','huf')),
     joint_owners_json TEXT,
     goal_id TEXT,
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -183,6 +187,7 @@ CREATE TABLE IF NOT EXISTS family_members (
     dob TEXT,
     relation TEXT NOT NULL,
     status TEXT DEFAULT 'active' CHECK(status IN ('active','deceased','moved_out')),
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -221,6 +226,7 @@ CREATE TABLE IF NOT EXISTS budgets (
     start_date TEXT NOT NULL,
     end_date TEXT,
     template TEXT,
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -276,6 +282,7 @@ CREATE TABLE IF NOT EXISTS goals (
     current_amount REAL DEFAULT 0,
     target_date TEXT NOT NULL,
     status TEXT DEFAULT 'active' CHECK(status IN ('active','achieved','cancelled')),
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -450,6 +457,7 @@ CREATE TABLE IF NOT EXISTS chit_funds (
     total_months INTEGER NOT NULL,
     start_date TEXT NOT NULL,
     end_date TEXT,
+    archived_at TEXT,
     created_at TEXT DEFAULT (datetime('now'))
 );
 
