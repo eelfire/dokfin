@@ -103,6 +103,7 @@
 
   $effect(() => {
     void config
+    void filterValue
     refresh()
   })
 </script>
@@ -143,13 +144,9 @@
   {/if}
 
   {#if config.listFilter}
-    <form class="secondary-form" onsubmit={(e) => { e.preventDefault(); refresh() }}>
-      <label>
-        {$t(config.listFilter.labelKey)}
-        <input type="text" bind:value={filterValue} required />
-      </label>
-      <button type="submit" class="outline secondary">{$t('action.load')}</button>
-    </form>
+    <div class="field-block">
+      <BookSelect bind:value={filterValue} label={$t(config.listFilter.labelKey)} />
+    </div>
   {/if}
 
   {#if error}<p class="error">{error}</p>{/if}
