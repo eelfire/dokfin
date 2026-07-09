@@ -1,7 +1,8 @@
 <script>
   import { loadAccounts } from './references.js'
+  import ChipPicker from './ChipPicker.svelte'
 
-  let { bookId = '', value = $bindable(''), required = false, label = 'Account' } = $props()
+  let { bookId = '', value = $bindable(''), label = 'Account' } = $props()
   let options = $state([])
 
   $effect(() => {
@@ -15,12 +16,5 @@
   })
 </script>
 
-<label>
-  {label}
-  <select bind:value {required} disabled={!bookId}>
-    <option value="">—</option>
-    {#each options as o (o.id)}
-      <option value={o.id}>{o.label}</option>
-    {/each}
-  </select>
-</label>
+<div class="field-label">{label}</div>
+<ChipPicker bind:value {options} />

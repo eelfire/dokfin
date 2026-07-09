@@ -68,7 +68,9 @@
 
   <form onsubmit={submit}>
     <div class="field-row">
-      <BookSelect bind:value={bookId} required label={$t('journal_entry.field.book_id')} />
+      <div class="field-block">
+        <BookSelect bind:value={bookId} label={$t('journal_entry.field.book_id')} />
+      </div>
       <label>
         {$t('journal_entry.field.date')}
         <input type="date" bind:value={date} required />
@@ -82,7 +84,9 @@
     <h3>{$t('journal_entry.lines')}</h3>
     {#each lines as line, i (i)}
       <div class="field-row">
-        <AccountSelect bookId={bookId} bind:value={line.account_id} required label={$t('journal_entry.field.account_id')} />
+        <div class="field-block">
+          <AccountSelect bookId={bookId} bind:value={line.account_id} label={$t('journal_entry.field.account_id')} />
+        </div>
         <label>
           {$t('journal_entry.field.side')}
           <select bind:value={line.side}>
