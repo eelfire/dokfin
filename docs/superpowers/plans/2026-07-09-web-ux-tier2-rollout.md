@@ -1,6 +1,6 @@
 # Tier 2 Systematic UX Upgrade Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Upgrade the shared `DomainPage.svelte` (and the `EntitySelect`/`BookSelect` components it uses) from raw `<table>` + `<select>`/text-ID inputs to `ListRow` + `ChipPicker`, so every CRUD page it drives inherits the guided, non-spreadsheet UI in one change, per the "Tier 2 — systematic upgrade" section of `docs/superpowers/specs/2026-07-08-web-ux-redesign-design.md`.
 
@@ -32,7 +32,7 @@
 - Consumes: `DomainPage.svelte`'s existing `{#if f.type === 'entity'}` / `{:else if f.type === 'book'}` branches (unchanged in this task — already route to `EntitySelect`/`BookSelect`).
 - Produces: nothing new consumed by later tasks; this is a pure data fix.
 
-- [ ] **Step 1: Change the five field type declarations**
+- [x] **Step 1: Change the five field type declarations**
 
 In `web/src/lib/configs/family.js`, change line 12:
 ```js
@@ -59,12 +59,12 @@ In `web/src/lib/configs/entity.js`, change line 15:
     { name: 'parent_entity_id', labelKey: 'entity.field.parent_entity_id', type: 'entity' },
 ```
 
-- [ ] **Step 2: Build**
+- [x] **Step 2: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds, no errors.
 
-- [ ] **Step 3: Verify with Playwright**
+- [x] **Step 3: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task1.mjs`:
 ```js
@@ -95,7 +95,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task1.mjs`
 Expected: each route logs `formSelectCount` >= 1 (the entity/book field now renders as a `<select>` populated from `EntitySelect`/`BookSelect`, not a bare text input) and no errors printed.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add web/src/lib/configs/family.js web/src/lib/configs/ledger-book.js web/src/lib/configs/retirement.js web/src/lib/configs/invoice.js web/src/lib/configs/entity.js
@@ -117,7 +117,7 @@ git commit -m "fix(web): route entity_id/book_id config fields through the refer
 - Consumes: `ChipPicker.svelte`'s existing `{ options, multiple, value = $bindable() }` (from Tier 1).
 - Produces: `EntitySelect`/`BookSelect` keep their existing public props `{ value = $bindable(''), label }` — `required` is dropped from both (was already unused for validation; `DomainPage.submit()` validates `f.required` independently of the picker's own HTML attributes).
 
-- [ ] **Step 1: Rewrite EntitySelect.svelte**
+- [x] **Step 1: Rewrite EntitySelect.svelte**
 
 ```svelte
 <script>
@@ -139,7 +139,7 @@ git commit -m "fix(web): route entity_id/book_id config fields through the refer
 <ChipPicker bind:value {options} />
 ```
 
-- [ ] **Step 2: Rewrite BookSelect.svelte**
+- [x] **Step 2: Rewrite BookSelect.svelte**
 
 ```svelte
 <script>
@@ -160,7 +160,7 @@ git commit -m "fix(web): route entity_id/book_id config fields through the refer
 <ChipPicker bind:value {options} />
 ```
 
-- [ ] **Step 3: Add shared CSS to app.css**
+- [x] **Step 3: Add shared CSS to app.css**
 
 Add at the end of `web/src/app.css`:
 ```css
@@ -177,7 +177,7 @@ Add at the end of `web/src/app.css`:
 }
 ```
 
-- [ ] **Step 4: Remove the now-duplicate scoped `.field-label` rule from the three sheets**
+- [x] **Step 4: Remove the now-duplicate scoped `.field-label` rule from the three sheets**
 
 In `web/src/lib/AddExpenseSheet.svelte`, `web/src/lib/SplitBillSheet.svelte`, and `web/src/lib/ContributeSheet.svelte`, delete this block from each component's `<style>` section (identical in all three):
 ```css
@@ -191,7 +191,7 @@ In `web/src/lib/AddExpenseSheet.svelte`, `web/src/lib/SplitBillSheet.svelte`, an
 ```
 (The class now comes from the global `app.css` added in Step 3 — visually identical, just de-duplicated.)
 
-- [ ] **Step 5: Update DomainPage.svelte's entity/book branches**
+- [x] **Step 5: Update DomainPage.svelte's entity/book branches**
 
 In `web/src/lib/DomainPage.svelte`, replace:
 ```svelte
@@ -212,12 +212,12 @@ with:
             </div>
 ```
 
-- [ ] **Step 6: Build**
+- [x] **Step 6: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 7: Verify with Playwright**
+- [x] **Step 7: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task2.mjs`:
 ```js
@@ -252,7 +252,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task2.mjs`
 Expected: `chipCount >= 1`, and `created.entity_id` is a non-empty string matching the entity seeded in Task 1 (proves the chip click actually bound the value and flowed through to the CLI command).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add web/src/lib/EntitySelect.svelte web/src/lib/BookSelect.svelte web/src/lib/DomainPage.svelte web/src/app.css web/src/lib/AddExpenseSheet.svelte web/src/lib/SplitBillSheet.svelte web/src/lib/ContributeSheet.svelte
@@ -270,14 +270,14 @@ git commit -m "feat(web): EntitySelect/BookSelect use ChipPicker instead of <sel
 - Consumes: `.field-block`/`.field-label` from Task 2, `ChipPicker` from Tier 1.
 - Produces: nothing new for later tasks.
 
-- [ ] **Step 1: Import ChipPicker**
+- [x] **Step 1: Import ChipPicker**
 
 In `web/src/lib/DomainPage.svelte`, add to the script imports:
 ```js
   import ChipPicker from './ChipPicker.svelte'
 ```
 
-- [ ] **Step 2: Replace the select-type branch**
+- [x] **Step 2: Replace the select-type branch**
 
 Replace:
 ```svelte
@@ -304,12 +304,12 @@ with:
             </div>
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 4: Verify with Playwright**
+- [x] **Step 4: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task3.mjs`:
 ```js
@@ -344,7 +344,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task3.mjs`
 Expected: `formSelectCount === 0` (no native `<select>` left in the create form), `chipCount >= 4`, and `created.type === 'company'`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add web/src/lib/DomainPage.svelte
@@ -362,12 +362,12 @@ git commit -m "feat(web): DomainPage select fields use ChipPicker"
 - Consumes: `ListRow.svelte`'s existing `{ icon, iconBg, iconColor, title, subtitle, value }` props (from Tier 1).
 - Produces: nothing new for later tasks. Does NOT touch `app.css`'s `table`/`td`/`th.muted-col`/`td.primary-col`/`table-wrap` rules — `DetailPage.svelte` still uses them (verify below before assuming otherwise).
 
-- [ ] **Step 1: Confirm DetailPage still needs the table CSS (do not delete it)**
+- [x] **Step 1: Confirm DetailPage still needs the table CSS (do not delete it)**
 
 Run: `grep -n "table-wrap\|muted-col\|primary-col" web/src/lib/DetailPage.svelte`
 Expected: several matches — confirms `app.css`'s table rules must stay untouched by this task.
 
-- [ ] **Step 2: Add ListRow import and row-summary helpers**
+- [x] **Step 2: Add ListRow import and row-summary helpers**
 
 In `web/src/lib/DomainPage.svelte`, add to imports:
 ```js
@@ -387,7 +387,7 @@ Add after the existing `cell()` function:
   }
 ```
 
-- [ ] **Step 3: Replace the table markup with ListRow**
+- [x] **Step 3: Replace the table markup with ListRow**
 
 Replace:
 ```svelte
@@ -433,12 +433,12 @@ with:
   {/if}
 ```
 
-- [ ] **Step 4: Build**
+- [x] **Step 4: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 5: Verify with Playwright**
+- [x] **Step 5: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task4.mjs`:
 ```js
@@ -469,7 +469,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task4.mjs`
 Expected: for `/family` and `/entity` (which have rows from earlier tasks' verification), `tableCount === 0` and `listRowCount >= 1`. `/goal` may show `listRowCount: 0` if empty (no goals created) — that's fine, not a failure. Then read the screenshot and visually confirm rows render as cards, not a table.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/lib/DomainPage.svelte
@@ -487,7 +487,7 @@ git commit -m "feat(web): DomainPage row list uses ListRow instead of <table>"
 - Consumes: `BookSelect` (Task 2), `.field-block` (Task 2).
 - Produces: nothing new for later tasks. `web/src/lib/configs/ledger-account.js` is unchanged — its `listFilter: { name: 'book_id', ... }` shape is still what this task reads.
 
-- [ ] **Step 1: Make refresh() reactive to filterValue, drop the manual load button**
+- [x] **Step 1: Make refresh() reactive to filterValue, drop the manual load button**
 
 In `web/src/lib/DomainPage.svelte`, replace the effect:
 ```svelte
@@ -505,7 +505,7 @@ with:
   })
 ```
 
-- [ ] **Step 2: Replace the secondary-form text input with BookSelect**
+- [x] **Step 2: Replace the secondary-form text input with BookSelect**
 
 Replace:
 ```svelte
@@ -528,12 +528,12 @@ with:
   {/if}
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 4: Verify with Playwright**
+- [x] **Step 4: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task5.mjs`:
 ```js
@@ -561,7 +561,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier2-task5.mjs`
 Expected: `chipCount >= 1` (books exist from prior verification steps / Setup), and clicking a chip triggers an automatic reload (no separate "Load" button needed) — `listRowCount` reflects that book's accounts (0 or more, both fine — the point is no crash and no leftover `input[required]` blocking it).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add web/src/lib/DomainPage.svelte
@@ -576,21 +576,21 @@ git commit -m "feat(web): ledger-account book filter uses BookSelect, auto-refre
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Run the full route sweep**
+- [x] **Step 1: Run the full route sweep**
 
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/final-sweep.mjs`
 Expected: `All routes clean at both viewports (37 routes x 2).`
 
-- [ ] **Step 2: Run cargo test (hygiene check — no Rust was touched, but confirm no accidental drift)**
+- [x] **Step 2: Run cargo test (hygiene check — no Rust was touched, but confirm no accidental drift)**
 
 Run: `cargo test`
 Expected: all tests pass (66/66 or current count), no failures.
 
-- [ ] **Step 3: Mark this plan complete**
+- [x] **Step 3: Mark this plan complete**
 
-In `docs/superpowers/plans/2026-07-09-web-ux-tier2-rollout.md`, change every `- [ ]` to `- [x]`.
+In `docs/superpowers/plans/2026-07-09-web-ux-tier2-rollout.md`, change every `- [x]` to `- [x]`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-07-09-web-ux-tier2-rollout.md
