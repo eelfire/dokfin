@@ -119,13 +119,6 @@
 </BottomSheet>
 
 <style>
-  .field-label {
-    font-size: 0.68rem;
-    color: var(--neutral-300);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: var(--space-2);
-  }
   .date-field, .note-field {
     display: block;
     font-size: 0.75rem;

@@ -75,13 +75,6 @@
 </BottomSheet>
 
 <style>
-  .field-label {
-    font-size: 0.68rem;
-    color: var(--neutral-300);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: var(--space-2);
-  }
   .sheet-cta {
     width: 100%;
     background: var(--neutral-900);

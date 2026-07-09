@@ -103,9 +103,13 @@
       <div class="field-row">
         {#each config.fields as f (f.name)}
           {#if f.type === 'entity'}
-            <EntitySelect bind:value={form[f.name]} required={f.required} label={$t(f.labelKey)} />
+            <div class="field-block">
+              <EntitySelect bind:value={form[f.name]} label={$t(f.labelKey)} />
+            </div>
           {:else if f.type === 'book'}
-            <BookSelect bind:value={form[f.name]} required={f.required} label={$t(f.labelKey)} />
+            <div class="field-block">
+              <BookSelect bind:value={form[f.name]} label={$t(f.labelKey)} />
+            </div>
           {:else if f.type === 'select'}
             <label>
               {$t(f.labelKey)}
