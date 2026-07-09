@@ -169,6 +169,72 @@ fn test_family_member_create_and_list() {
 }
 
 #[test]
+fn test_family_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "create", "--id", "f1", "--name", "Kid", "--relation", "son"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "update", "f1", "--name", "Kid Updated", "--relation", "daughter"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "get", "f1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let member: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(member["name"], "Kid Updated");
+    assert_eq!(member["relation"], "daughter");
+}
+
+#[test]
+fn test_family_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_family_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "create", "--id", "f1", "--name", "Kid", "--relation", "son"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "delete", "f1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let members: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(members.len(), 0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "get", "f1"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_family_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["family", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_ledger_create_book_and_account() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

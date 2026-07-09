@@ -54,7 +54,7 @@ pub fn create(conn: &Connection, member: &FamilyMember) -> anyhow::Result<()> {
 pub fn get(conn: &Connection, id: &str) -> anyhow::Result<FamilyMember> {
     conn.query_row(
         "SELECT id, entity_id, name, pan, dob, relation, status, created_at \
-         FROM family_members WHERE id = ?1",
+         FROM family_members WHERE id = ?1 AND archived_at IS NULL",
         params![id],
         |row| {
             Ok(FamilyMember {
@@ -75,7 +75,7 @@ pub fn get(conn: &Connection, id: &str) -> anyhow::Result<FamilyMember> {
 pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<FamilyMember>> {
     let mut stmt = conn.prepare(
         "SELECT id, entity_id, name, pan, dob, relation, status, created_at \
-         FROM family_members ORDER BY name",
+         FROM family_members WHERE archived_at IS NULL ORDER BY name",
     )?;
 
     let rows = stmt.query_map([], |row| {
@@ -102,6 +102,44 @@ pub fn update_status(conn: &Connection, id: &str, status: &str) -> anyhow::Resul
     let updated = conn.execute(
         "UPDATE family_members SET status = ?1 WHERE id = ?2",
         params![status, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Family member '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    entity_id: Option<&str>,
+    pan: Option<&str>,
+    dob: Option<&str>,
+    relation: Option<&str>,
+) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE family_members SET \
+         name = COALESCE(?1, name), \
+         entity_id = COALESCE(?2, entity_id), \
+         pan = COALESCE(?3, pan), \
+         dob = COALESCE(?4, dob), \
+         relation = COALESCE(?5, relation) \
+         WHERE id = ?6 AND archived_at IS NULL",
+        params![name, entity_id, pan, dob, relation, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Family member '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE family_members SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
     )?;
 
     if updated == 0 {

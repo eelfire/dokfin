@@ -21,6 +21,12 @@ pub enum FamilySubCmd {
 
     #[command(about = "Update family member status")]
     Status(FamilyStatusArgs),
+
+    #[command(about = "Update family member fields")]
+    Update(FamilyUpdateArgs),
+
+    #[command(about = "Delete a family member")]
+    Delete(FamilyDeleteArgs),
 }
 
 #[derive(Args, Default)]
@@ -57,6 +63,31 @@ pub struct FamilyStatusArgs {
     pub status: String,
 }
 
+#[derive(Args)]
+pub struct FamilyUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+
+    #[arg(long)]
+    pub pan: Option<String>,
+
+    #[arg(long)]
+    pub dob: Option<String>,
+
+    #[arg(long)]
+    pub relation: Option<String>,
+}
+
+#[derive(Args)]
+pub struct FamilyDeleteArgs {
+    pub id: String,
+}
+
 pub fn run(cmd: FamilySubCmd, format: &OutputFormat, conn: &rusqlite::Connection, out: &mut dyn std::io::Write) -> anyhow::Result<()> {
 
     match cmd {
@@ -85,6 +116,22 @@ pub fn run(cmd: FamilySubCmd, format: &OutputFormat, conn: &rusqlite::Connection
         FamilySubCmd::Status(args) => {
             models::family::update_status(conn, &args.id, &args.status)?;
             format.write_message(out, "Family member status updated")?;
+        }
+        FamilySubCmd::Update(args) => {
+            models::family::update(
+                conn,
+                &args.id,
+                args.name.as_deref(),
+                args.entity_id.as_deref(),
+                args.pan.as_deref(),
+                args.dob.as_deref(),
+                args.relation.as_deref(),
+            )?;
+            format.write_message(out, "Family member updated successfully")?;
+        }
+        FamilySubCmd::Delete(args) => {
+            models::family::delete(conn, &args.id)?;
+            format.write_message(out, "Family member deleted successfully")?;
         }
     }
     Ok(())
