@@ -1655,6 +1655,75 @@ fn test_budget_contribute_on_fresh_db() {
 }
 
 #[test]
+fn test_budget_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "budget", "create", "--id", "b1", "--name", "Groceries", "--period-type", "monthly",
+        "--total", "10000", "--start-date", "2026-01-01",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "update", "b1", "--name", "Groceries Updated", "--total", "12000"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let budgets: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(budgets.len(), 1);
+    assert_eq!(budgets[0]["name"], "Groceries Updated");
+    assert_eq!(budgets[0]["total_limit"], 12000.0);
+}
+
+#[test]
+fn test_budget_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_budget_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "budget", "create", "--id", "b1", "--name", "Groceries", "--period-type", "monthly",
+        "--total", "10000", "--start-date", "2026-01-01",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "delete", "b1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let budgets: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(budgets.len(), 0);
+}
+
+#[test]
+fn test_budget_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["budget", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_expense_split_create_and_settle() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

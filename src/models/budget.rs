@@ -18,6 +18,7 @@ pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<BudgetSummary>> {
          FROM budgets b \
          LEFT JOIN budget_categories bc ON bc.budget_id = b.id \
          LEFT JOIN budget_actuals ba ON ba.budget_category_id = bc.id \
+         WHERE b.archived_at IS NULL \
          GROUP BY b.id, b.name, b.period_type, b.total_limit \
          ORDER BY b.start_date DESC",
     )?;

@@ -1,4 +1,5 @@
 use clap::{Args, Subcommand};
+use crate::core::errors::DokfinError;
 use crate::core::output::OutputFormat;
 use crate::models;
 
@@ -30,6 +31,12 @@ pub enum BudgetSubCmd {
 
     #[command(about = "List contributions for a budget")]
     Contributions(BudgetContributionsArgs),
+
+    #[command(about = "Update budget fields")]
+    Update(BudgetUpdateArgs),
+
+    #[command(about = "Delete a budget")]
+    Delete(BudgetDeleteArgs),
 }
 
 #[derive(Args)]
@@ -101,6 +108,34 @@ pub struct BudgetContributeArgs {
 #[derive(Args)]
 pub struct BudgetContributionsArgs {
     pub budget_id: String,
+}
+
+#[derive(Args)]
+pub struct BudgetUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub period_type: Option<String>,
+
+    #[arg(long)]
+    pub total: Option<f64>,
+
+    #[arg(long)]
+    pub start_date: Option<String>,
+
+    #[arg(long)]
+    pub end_date: Option<String>,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct BudgetDeleteArgs {
+    pub id: String,
 }
 
 #[derive(Args)]
@@ -238,6 +273,35 @@ pub fn run(cmd: BudgetSubCmd, format: &OutputFormat, conn: &rusqlite::Connection
             })?;
             let result: Vec<serde_json::Value> = rows.collect::<Result<Vec<_>, _>>()?;
             format.write_raw_json(out, &serde_json::Value::Array(result))?;
+        }
+        BudgetSubCmd::Update(args) => {
+            use rusqlite::params;
+            let updated = conn.execute(
+                "UPDATE budgets SET \
+                 name = COALESCE(?1, name), \
+                 period_type = COALESCE(?2, period_type), \
+                 total_limit = COALESCE(?3, total_limit), \
+                 start_date = COALESCE(?4, start_date), \
+                 end_date = COALESCE(?5, end_date), \
+                 entity_id = COALESCE(?6, entity_id) \
+                 WHERE id = ?7 AND archived_at IS NULL",
+                params![args.name, args.period_type, args.total, args.start_date, args.end_date, args.entity_id, args.id],
+            )?;
+            if updated == 0 {
+                return Err(DokfinError::NotFound(format!("Budget '{}' not found", args.id)).into());
+            }
+            format.write_message(out, "Budget updated successfully")?;
+        }
+        BudgetSubCmd::Delete(args) => {
+            use rusqlite::params;
+            let updated = conn.execute(
+                "UPDATE budgets SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+                params![args.id],
+            )?;
+            if updated == 0 {
+                return Err(DokfinError::NotFound(format!("Budget '{}' not found", args.id)).into());
+            }
+            format.write_message(out, "Budget deleted successfully")?;
         }
     }
     Ok(())
