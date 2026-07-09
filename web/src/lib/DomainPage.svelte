@@ -23,6 +23,7 @@
   let form = $state(blankForm())
   let filterValue = $state('')
   let columns = $state([])
+  let editingId = $state(null)
 
   let primaryCol = $derived(primaryColumn(columns))
 
@@ -71,11 +72,23 @@
     }
   }
 
+  function startEdit(row) {
+    editingId = row.id
+    form = Object.fromEntries((config.fields ?? []).map((f) => [f.name, row[f.name] ?? '']))
+  }
+
+  function cancelEdit() {
+    editingId = null
+    form = blankForm()
+  }
+
   async function submit(event) {
     event.preventDefault()
     error = ''
-    const args = [...config.createCommand]
+    const editing = editingId !== null
+    const args = editing ? [...config.updateCommand, String(editingId)] : [...config.createCommand]
     for (const f of config.fields) {
+      if (editing && f.name === 'id') continue
       const v = form[f.name]
       if (v === undefined || v === '' || v === null) {
         if (f.required) {
@@ -94,7 +107,20 @@
     }
     try {
       await exec(args)
-      form = blankForm()
+      cancelEdit()
+      await refresh()
+    } catch (e) {
+      error = e.message
+    }
+  }
+
+  async function remove() {
+    if (editingId === null || !config.deleteCommand) return
+    if (!confirm($t('confirm.delete_record'))) return
+    error = ''
+    try {
+      await exec([...config.deleteCommand, String(editingId)])
+      cancelEdit()
       await refresh()
     } catch (e) {
       error = e.message
@@ -134,12 +160,26 @@
           {:else}
             <label>
               {$t(f.labelKey)}
-              <input type={f.type ?? 'text'} bind:value={form[f.name]} required={f.required} placeholder={f.placeholder} />
+              <input
+                type={f.type ?? 'text'}
+                bind:value={form[f.name]}
+                required={f.required}
+                placeholder={f.placeholder}
+                disabled={editingId !== null && f.name === 'id'}
+              />
             </label>
           {/if}
         {/each}
       </div>
-      <button type="submit">{$t('action.add')}</button>
+      <div class="field-row">
+        <button type="submit">{editingId !== null ? $t('action.save') : $t('action.add')}</button>
+        {#if editingId !== null}
+          <button type="button" onclick={cancelEdit}>{$t('action.cancel')}</button>
+          {#if config.deleteCommand}
+            <button type="button" onclick={remove}>{$t('action.delete')}</button>
+          {/if}
+        {/if}
+      </div>
     </form>
   {/if}
 
@@ -159,6 +199,7 @@
         title={cell(row[primaryCol])}
         subtitle={rowSubtitle(row)}
         value={rowValue(row)}
+        onclick={config.updateCommand ? () => startEdit(row) : null}
       />
     {/each}
   {:else if !loading}
