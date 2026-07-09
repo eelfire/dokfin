@@ -5,6 +5,8 @@ export default {
   titleKey: 'holding.title',
   listCommand: ['portfolio', 'holding', 'list'],
   createCommand: ['portfolio', 'holding', 'add'],
+  updateCommand: ['portfolio', 'holding', 'update'],
+  deleteCommand: ['portfolio', 'holding', 'delete'],
   fields: [
     { name: 'id', labelKey: 'holding.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'holding.field.name', type: 'text', required: true },

@@ -5,6 +5,8 @@ export default {
   titleKey: 'entity.title',
   listCommand: ['entity', 'list'],
   createCommand: ['entity', 'create'],
+  updateCommand: ['entity', 'update'],
+  deleteCommand: ['entity', 'delete'],
   fields: [
     { name: 'id', labelKey: 'entity.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'entity.field.name', type: 'text', required: true },

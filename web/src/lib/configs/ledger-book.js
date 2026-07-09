@@ -5,6 +5,8 @@ export default {
   titleKey: 'ledger_book.title',
   listCommand: ['ledger', 'book', 'list'],
   createCommand: ['ledger', 'book', 'create'],
+  updateCommand: ['ledger', 'book', 'update'],
+  deleteCommand: ['ledger', 'book', 'delete'],
   fields: [
     { name: 'id', labelKey: 'ledger_book.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'ledger_book.field.name', type: 'text', required: true },

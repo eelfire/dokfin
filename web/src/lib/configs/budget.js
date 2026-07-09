@@ -5,6 +5,8 @@ export default {
   titleKey: 'budget.title',
   listCommand: ['budget', 'list'],
   createCommand: ['budget', 'create'],
+  updateCommand: ['budget', 'update'],
+  deleteCommand: ['budget', 'delete'],
   fields: [
     { name: 'id', labelKey: 'budget.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'budget.field.name', type: 'text', required: true },

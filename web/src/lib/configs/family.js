@@ -5,6 +5,8 @@ export default {
   titleKey: 'family.title',
   listCommand: ['family', 'list'],
   createCommand: ['family', 'create'],
+  updateCommand: ['family', 'update'],
+  deleteCommand: ['family', 'delete'],
   fields: [
     { name: 'id', labelKey: 'family.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'family.field.name', type: 'text', required: true },

@@ -88,7 +88,7 @@
     const editing = editingId !== null
     const args = editing ? [...config.updateCommand, String(editingId)] : [...config.createCommand]
     for (const f of config.fields) {
-      if (editing && f.name === 'id') continue
+      if (editing && (f.name === 'id' || f.editable === false)) continue
       const v = form[f.name]
       if (v === undefined || v === '' || v === null) {
         if (f.required) {
@@ -165,7 +165,7 @@
                 bind:value={form[f.name]}
                 required={f.required}
                 placeholder={f.placeholder}
-                disabled={editingId !== null && f.name === 'id'}
+                disabled={editingId !== null && (f.name === 'id' || f.editable === false)}
               />
             </label>
           {/if}

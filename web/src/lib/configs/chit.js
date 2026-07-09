@@ -5,6 +5,8 @@ export default {
   titleKey: 'chit.title',
   listCommand: ['chit', 'list'],
   createCommand: ['chit', 'create'],
+  updateCommand: ['chit', 'update'],
+  deleteCommand: ['chit', 'delete'],
   fields: [
     { name: 'id', labelKey: 'chit.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'chit.field.name', type: 'text', required: true },

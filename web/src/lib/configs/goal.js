@@ -5,6 +5,8 @@ export default {
   titleKey: 'goal.title',
   listCommand: ['goal', 'list'],
   createCommand: ['goal', 'create'],
+  updateCommand: ['goal', 'update'],
+  deleteCommand: ['goal', 'delete'],
   fields: [
     { name: 'id', labelKey: 'goal.field.id', type: 'text', required: true },
     { name: 'name', labelKey: 'goal.field.name', type: 'text', required: true },
