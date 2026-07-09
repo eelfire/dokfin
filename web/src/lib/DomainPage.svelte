@@ -5,6 +5,7 @@
   import EntitySelect from './EntitySelect.svelte'
   import BookSelect from './BookSelect.svelte'
   import ChipPicker from './ChipPicker.svelte'
+  import ListRow from './ListRow.svelte'
   import { isMuted, primaryColumn } from './tableHeuristics.js'
 
   let { config } = $props()
@@ -33,6 +34,16 @@
     if (value === null || value === undefined) return '—'
     const s = String(value)
     return s.length > 80 ? s.slice(0, 80) + '…' : s
+  }
+
+  function rowSubtitle(row) {
+    const sub = columns.find((c) => c !== primaryCol && isMuted(c))
+    return sub ? cell(row[sub]) : ''
+  }
+
+  function rowValue(row) {
+    const numCol = columns.find((c) => c !== primaryCol && typeof row[c] === 'number')
+    return numCol !== undefined ? cell(row[numCol]) : ''
   }
 
   async function refresh() {
@@ -145,27 +156,14 @@
   {#if loading}<p>{$t('common.loading')}</p>{/if}
 
   {#if rows.length}
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>{#each columns as c (c)}<th class:muted-col={isMuted(c)}>{c}</th>{/each}</tr>
-        </thead>
-        <tbody>
-          {#each rows as row, i (row.id ?? i)}
-            <tr>
-              {#each columns as c (c)}
-                <td
-                  title={row[c] ?? ''}
-                  class:muted-col={isMuted(c)}
-                  class:primary-col={c === primaryCol}
-                  class:num={typeof row[c] === 'number'}
-                >{cell(row[c])}</td>
-              {/each}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+    {#each rows as row, i (row.id ?? i)}
+      <ListRow
+        icon={config.icon}
+        title={cell(row[primaryCol])}
+        subtitle={rowSubtitle(row)}
+        value={rowValue(row)}
+      />
+    {/each}
   {:else if !loading}
     <p class="muted">{$t('common.empty')}</p>
   {/if}
