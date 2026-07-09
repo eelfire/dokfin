@@ -82,6 +82,74 @@ fn test_entity_create_duplicate_fails() {
 }
 
 #[test]
+fn test_entity_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "create", "--id", "e1", "--name", "One", "--type", "individual"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "update", "e1", "--name", "One Updated", "--pan", "ABCDE1234F"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "get", "e1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let entity: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(entity["name"], "One Updated");
+    assert_eq!(entity["pan"], "ABCDE1234F");
+    // untouched field survives a partial update
+    assert_eq!(entity["type"], "individual");
+}
+
+#[test]
+fn test_entity_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_entity_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "create", "--id", "e1", "--name", "One", "--type", "individual"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "delete", "e1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let entities: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(entities.len(), 0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "get", "e1"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_entity_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["entity", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_family_member_create_and_list() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

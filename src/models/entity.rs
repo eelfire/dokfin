@@ -59,7 +59,7 @@ pub fn create(conn: &Connection, entity: &Entity) -> anyhow::Result<()> {
 pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Entity> {
     conn.query_row(
         "SELECT id, name, type, pan, aadhaar, dob, status, dod, parent_entity_id, created_at \
-         FROM entities WHERE id = ?1",
+         FROM entities WHERE id = ?1 AND archived_at IS NULL",
         params![id],
         |row| {
             Ok(Entity {
@@ -82,7 +82,7 @@ pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Entity> {
 pub fn list(conn: &Connection) -> anyhow::Result<Vec<Entity>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, type, pan, aadhaar, dob, status, dod, parent_entity_id, created_at \
-         FROM entities ORDER BY type, name",
+         FROM entities WHERE archived_at IS NULL ORDER BY type, name",
     )?;
 
     let rows = stmt.query_map([], |row| {
@@ -110,7 +110,7 @@ pub fn list(conn: &Connection) -> anyhow::Result<Vec<Entity>> {
 pub fn list_by_type(conn: &Connection, entity_type: &str) -> anyhow::Result<Vec<Entity>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, type, pan, aadhaar, dob, status, dod, parent_entity_id, created_at \
-         FROM entities WHERE type = ?1 ORDER BY name",
+         FROM entities WHERE type = ?1 AND archived_at IS NULL ORDER BY name",
     )?;
 
     let rows = stmt.query_map(params![entity_type], |row| {
@@ -139,6 +139,46 @@ pub fn update_status(conn: &Connection, id: &str, status: &str, dod: Option<&str
     let updated = conn.execute(
         "UPDATE entities SET status = ?1, dod = ?2 WHERE id = ?3",
         params![status, dod, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Entity '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    entity_type: Option<&str>,
+    pan: Option<&str>,
+    aadhaar: Option<&str>,
+    dob: Option<&str>,
+    parent_entity_id: Option<&str>,
+) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE entities SET \
+         name = COALESCE(?1, name), \
+         type = COALESCE(?2, type), \
+         pan = COALESCE(?3, pan), \
+         aadhaar = COALESCE(?4, aadhaar), \
+         dob = COALESCE(?5, dob), \
+         parent_entity_id = COALESCE(?6, parent_entity_id) \
+         WHERE id = ?7 AND archived_at IS NULL",
+        params![name, entity_type, pan, aadhaar, dob, parent_entity_id, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Entity '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE entities SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
     )?;
 
     if updated == 0 {

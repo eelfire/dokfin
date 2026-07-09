@@ -22,6 +22,12 @@ pub enum EntitySubCmd {
     #[command(about = "Update entity status")]
     Status(EntityStatusArgs),
 
+    #[command(about = "Update entity fields")]
+    Update(EntityUpdateArgs),
+
+    #[command(about = "Delete an entity")]
+    Delete(EntityDeleteArgs),
+
     #[command(about = "Add member to entity (e.g., HUF coparcener)")]
     AddMember(EntityAddMemberArgs),
 
@@ -72,6 +78,34 @@ pub struct EntityStatusArgs {
 
     #[arg(long)]
     pub dod: Option<String>,
+}
+
+#[derive(Args)]
+pub struct EntityUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub r#type: Option<String>,
+
+    #[arg(long)]
+    pub pan: Option<String>,
+
+    #[arg(long)]
+    pub aadhaar: Option<String>,
+
+    #[arg(long)]
+    pub dob: Option<String>,
+
+    #[arg(long)]
+    pub parent_entity_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct EntityDeleteArgs {
+    pub id: String,
 }
 
 #[derive(Args)]
@@ -126,6 +160,23 @@ pub fn run(cmd: EntitySubCmd, format: &OutputFormat, conn: &rusqlite::Connection
         EntitySubCmd::Status(args) => {
             models::entity::update_status(conn, &args.id, &args.status, args.dod.as_deref())?;
             format.write_message(out, "Entity status updated")?;
+        }
+        EntitySubCmd::Update(args) => {
+            models::entity::update(
+                conn,
+                &args.id,
+                args.name.as_deref(),
+                args.r#type.as_deref(),
+                args.pan.as_deref(),
+                args.aadhaar.as_deref(),
+                args.dob.as_deref(),
+                args.parent_entity_id.as_deref(),
+            )?;
+            format.write_message(out, "Entity updated successfully")?;
+        }
+        EntitySubCmd::Delete(args) => {
+            models::entity::delete(conn, &args.id)?;
+            format.write_message(out, "Entity deleted successfully")?;
         }
         EntitySubCmd::AddMember(args) => {
             models::entity::add_member(conn, &args.entity_id, &args.member_entity_id, &args.role)?;
