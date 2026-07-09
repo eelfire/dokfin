@@ -7,13 +7,14 @@
   import AddExpenseSheet from './lib/AddExpenseSheet.svelte'
   import SplitBillSheet from './lib/SplitBillSheet.svelte'
   import ContributeSheet from './lib/ContributeSheet.svelte'
+  import BudgetStatusPage from './lib/BudgetStatusPage.svelte'
   import DomainPage from './lib/DomainPage.svelte'
   import CalculatorPage from './lib/CalculatorPage.svelte'
   import DetailPage from './lib/DetailPage.svelte'
   import JournalEntryPage from './lib/JournalEntryPage.svelte'
   import SetupPage from './lib/SetupPage.svelte'
   import ImportPage from './lib/ImportPage.svelte'
-  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet, ShoppingCart, Receipt, HandCoins } from 'lucide-svelte'
+  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet, ShoppingCart, Receipt, HandCoins, PieChart } from 'lucide-svelte'
   import entityConfig from './lib/configs/entity.js'
   import familyConfig from './lib/configs/family.js'
   import goalConfig from './lib/configs/goal.js'
@@ -56,6 +57,7 @@
     '/family': { config: familyConfig, navKey: 'nav.family' },
     '/goal': { config: goalConfig, navKey: 'nav.goal' },
     '/budget': { config: budgetConfig, navKey: 'nav.budget' },
+    '/budget-status': { budgetStatus: true, navKey: 'nav.budget_status', icon: PieChart },
     '/budget-contribute': { config: budgetContributeConfig, navKey: 'nav.budget_contribute' },
     '/holding': { config: holdingConfig, navKey: 'nav.holding' },
     '/sip': { config: sipConfig, navKey: 'nav.sip' },
@@ -92,7 +94,7 @@
   const groups = [
     { labelKey: null, paths: ['/'] },
     { labelKey: 'group.people', paths: ['/entity', '/family'] },
-    { labelKey: 'group.planning', paths: ['/goal', '/budget', '/budget-contribute', '/retirement'] },
+    { labelKey: 'group.planning', paths: ['/goal', '/budget', '/budget-status', '/budget-contribute', '/retirement'] },
     { labelKey: 'group.investments', paths: ['/holding', '/sip'] },
     { labelKey: 'group.ledger', paths: ['/ledger-book', '/ledger-account', '/journal-entry'] },
     { labelKey: 'group.protection', paths: ['/loan', '/insurance', '/realestate'] },
@@ -198,6 +200,8 @@
         <ImportPage config={current.upload} />
       {:else if current.more}
         <NavList {groups} {pages} currentRoute={$route} {iconFor} />
+      {:else if current.budgetStatus}
+        <BudgetStatusPage />
       {:else}
         <Home
           {primaryBookId}
