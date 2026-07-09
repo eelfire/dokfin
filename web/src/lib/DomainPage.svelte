@@ -4,6 +4,7 @@
   import PageHeader from './PageHeader.svelte'
   import EntitySelect from './EntitySelect.svelte'
   import BookSelect from './BookSelect.svelte'
+  import ChipPicker from './ChipPicker.svelte'
   import { isMuted, primaryColumn } from './tableHeuristics.js'
 
   let { config } = $props()
@@ -111,15 +112,13 @@
               <BookSelect bind:value={form[f.name]} label={$t(f.labelKey)} />
             </div>
           {:else if f.type === 'select'}
-            <label>
-              {$t(f.labelKey)}
-              <select bind:value={form[f.name]} required={f.required}>
-                <option value="">—</option>
-                {#each f.options as opt (opt)}
-                  <option value={opt}>{opt}</option>
-                {/each}
-              </select>
-            </label>
+            <div class="field-block">
+              <div class="field-label">{$t(f.labelKey)}</div>
+              <ChipPicker
+                bind:value={form[f.name]}
+                options={f.options.map((opt) => ({ id: opt, label: opt }))}
+              />
+            </div>
           {:else}
             <label>
               {$t(f.labelKey)}
