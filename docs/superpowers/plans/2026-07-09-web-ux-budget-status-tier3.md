@@ -1,6 +1,6 @@
 # Budget Status Page + Tier 3 Light-Touch Pass Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Ship the last two pieces of `docs/superpowers/specs/2026-07-08-web-ux-redesign-design.md`: (1) a dedicated Budget Status page (Tier 1 item 4 — "Check Budget / Home status"), and (2) the Tier 3 light-touch design-token pass on calculators, import pages, and the one remaining bespoke admin page (Setup).
 
@@ -30,7 +30,7 @@
 - Consumes: `exec(['budget', 'list'])` → `[{id, name, period_type, total_limit, actual_total, variance}]`; `exec(['budget', 'track', budgetId])` → `[{category_id, name, limit, actual, variance}]`; `HeroStat.svelte`'s `{label, value, subs: [{label, value, tone}]}`; `ChipPicker.svelte`'s `{options, value=$bindable('')}`; `ListRow.svelte`'s `{icon, iconBg, iconColor, title, subtitle, value, valueColor}`; `money(n, locale)` from `./format.js`.
 - Produces: route `/budget-status`, nav key `nav.budget_status`, importable as `BudgetStatusPage` — consumed by Task 2 (Home/bottom-tab repointing).
 
-- [ ] **Step 1: Add locale keys**
+- [x] **Step 1: Add locale keys**
 
 In `web/src/locales/en.json`, insert this line right after `"nav.budget_contribute": "Budget Contributions",` (currently line 9):
 ```json
@@ -70,7 +70,7 @@ In `web/src/locales/hi.json`, insert at the same two positions:
   "budget_status.create_first": "शुरू करने के लिए बजट बनाएं",
 ```
 
-- [ ] **Step 2: Create BudgetStatusPage.svelte**
+- [x] **Step 2: Create BudgetStatusPage.svelte**
 
 ```svelte
 <script>
@@ -166,7 +166,7 @@ In `web/src/locales/hi.json`, insert at the same two positions:
 </section>
 ```
 
-- [ ] **Step 3: Wire the route into App.svelte**
+- [x] **Step 3: Wire the route into App.svelte**
 
 In `web/src/App.svelte`, add the import right after the `ContributeSheet` import:
 ```js
@@ -213,12 +213,12 @@ with:
         <BudgetStatusPage />
 ```
 
-- [ ] **Step 4: Build**
+- [x] **Step 4: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds, no errors.
 
-- [ ] **Step 5: Verify with Playwright**
+- [x] **Step 5: Verify with Playwright**
 
 Seed a budget with a category and an actual via curl (the scratch server must already be running at `http://localhost:5087`):
 ```bash
@@ -250,7 +250,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/budget-status-check.mjs`
 Expected: `chipCount >= 1` (the budget picker), `heroValue` is a money string (e.g. `"₹0"` since no actuals were recorded), `listRowCount === 1`, `rowTitle === "Groceries"`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/lib/BudgetStatusPage.svelte web/src/App.svelte web/src/locales/en.json web/src/locales/gu.json web/src/locales/hi.json
@@ -269,7 +269,7 @@ git commit -m "feat(web): add Budget Status page (budget-vs-actual per category)
 - Consumes: `/budget-status` route from Task 1.
 - Produces: nothing for later tasks.
 
-- [ ] **Step 1: Repoint Home's quick action**
+- [x] **Step 1: Repoint Home's quick action**
 
 In `web/src/lib/Home.svelte`, replace:
 ```js
@@ -280,7 +280,7 @@ with:
     { icon: Wallet, iconBg: 'var(--accent-budget-bg)', iconColor: 'var(--accent-budget)', labelKey: 'home.quick_budget', href: '/budget-status' },
 ```
 
-- [ ] **Step 2: Repoint the bottom-tab Budget link**
+- [x] **Step 2: Repoint the bottom-tab Budget link**
 
 In `web/src/App.svelte`, replace:
 ```svelte
@@ -298,12 +298,12 @@ with:
 ```
 (The short `nav.budget` label stays — it reads fine as the generic tab name, matching how the "Home" tab also uses a generic label rather than a route-specific one.)
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 4: Verify with Playwright**
+- [x] **Step 4: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/budget-repoint-check.mjs`:
 ```js
@@ -340,7 +340,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/budget-repoint-check.mjs`
 Expected: both URLs end in `#/budget-status`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add web/src/lib/Home.svelte web/src/App.svelte
@@ -358,7 +358,7 @@ git commit -m "feat(web): point Home/bottom-tab Budget links at the status page"
 - Consumes: `--negative`, `--positive`, `--neutral-300`, `--radius-md`, `--space-3`, `--space-4`, `--space-6` from `web/src/design-tokens.css` (already defined, no changes needed there).
 - Produces: nothing for later tasks — this is a leaf CSS change.
 
-- [ ] **Step 1: Swap spacing values with exact token matches**
+- [x] **Step 1: Swap spacing values with exact token matches**
 
 In `web/src/app.css`, replace:
 ```css
@@ -457,7 +457,7 @@ with:
 }
 ```
 
-- [ ] **Step 2: Swap semantic colors with the app's own tokens**
+- [x] **Step 2: Swap semantic colors with the app's own tokens**
 
 Replace:
 ```css
@@ -509,7 +509,7 @@ with:
 }
 ```
 
-- [ ] **Step 3: Swap .result's spacing/radius**
+- [x] **Step 3: Swap .result's spacing/radius**
 
 Replace:
 ```css
@@ -534,12 +534,12 @@ with:
 }
 ```
 
-- [ ] **Step 4: Build**
+- [x] **Step 4: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 5: Verify with Playwright**
+- [x] **Step 5: Verify with Playwright**
 
 Write `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier3-css-check.mjs`:
 ```js
@@ -579,7 +579,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/tier3-css-check.mjs`
 Expected: every route logs an empty `errors` array; `errorColor` is the rendered RGB form of `#DC2626` (i.e. `"rgb(220, 38, 38)"`), proving the CSS variable resolved correctly instead of silently falling back to transparent/black on a typo. Then read the `/tmp/.../tier3-setup.png` screenshot to visually spot-check nothing broke.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/app.css
@@ -598,7 +598,7 @@ git commit -m "style(web): Tier 3 pages inherit design tokens via shared app.css
 - Consumes: `ChipPicker.svelte`'s existing `{options, value=$bindable('')}`.
 - Produces: `AccountSelect` keeps its existing public props `{bookId='', value=$bindable(''), label}` — `required` is dropped (same rationale as `EntitySelect`/`BookSelect` in Tier 2: `JournalEntryPage`'s own `submit()` already validates required fields independently).
 
-- [ ] **Step 1: Rewrite AccountSelect.svelte**
+- [x] **Step 1: Rewrite AccountSelect.svelte**
 
 ```svelte
 <script>
@@ -623,7 +623,7 @@ git commit -m "style(web): Tier 3 pages inherit design tokens via shared app.css
 <ChipPicker bind:value {options} />
 ```
 
-- [ ] **Step 2: Drop the dead `required` prop in JournalEntryPage.svelte**
+- [x] **Step 2: Drop the dead `required` prop in JournalEntryPage.svelte**
 
 Replace:
 ```svelte
@@ -643,12 +643,12 @@ with:
         <AccountSelect bookId={bookId} bind:value={line.account_id} label={$t('journal_entry.field.account_id')} />
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd web && bun run build`
 Expected: build succeeds.
 
-- [ ] **Step 4: Verify with Playwright**
+- [x] **Step 4: Verify with Playwright**
 
 Confirm a book with at least one account exists (the scratch server should still have `book-verify`/`acct-verify` from the Tier 2 plan's Task 5 verification, since it's the same long-running process):
 ```bash
@@ -687,7 +687,7 @@ await browser.close();
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/journal-accountselect-check.mjs`
 Expected: `formSelectCount === 2` (the two debit/credit `side` dropdowns, one per line — those are untouched native `<select>`s), and `chipCountAfterBook` increases after picking a book (book chips plus now-populated account chips for both lines), proving `AccountSelect`'s reactive `$effect` on `bookId` still works through the chip-based `BookSelect`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add web/src/lib/AccountSelect.svelte web/src/lib/JournalEntryPage.svelte
@@ -702,7 +702,7 @@ git commit -m "feat(web): AccountSelect uses ChipPicker instead of <select>"
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Add /budget-status to the route sweep list**
+- [x] **Step 1: Add /budget-status to the route sweep list**
 
 In `/home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/final-sweep.mjs`, replace:
 ```js
@@ -713,21 +713,21 @@ with:
   '/retirement', '/snapshot', '/backup', '/budget-status', '/tax-capital-gains', '/tax-itr', '/tax-80c', '/tax-80d',
 ```
 
-- [ ] **Step 2: Run the full route sweep**
+- [x] **Step 2: Run the full route sweep**
 
 Run: `node /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/final-sweep.mjs`
 Expected: `All routes clean at both viewports (38 routes x 2).`
 
-- [ ] **Step 3: Run cargo test (hygiene check — no Rust was touched)**
+- [x] **Step 3: Run cargo test (hygiene check — no Rust was touched)**
 
 Run: `cargo test`
 Expected: all tests pass, no failures.
 
-- [ ] **Step 4: Mark this plan complete**
+- [x] **Step 4: Mark this plan complete**
 
-In `docs/superpowers/plans/2026-07-09-web-ux-budget-status-tier3.md`, change every `- [ ]` to `- [x]`.
+In `docs/superpowers/plans/2026-07-09-web-ux-budget-status-tier3.md`, change every `- [x]` to `- [x]`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-07-09-web-ux-budget-status-tier3.md /home/eelfire/.claude/jobs/e9b3ddfb/tmp/pwdriver/final-sweep.mjs
