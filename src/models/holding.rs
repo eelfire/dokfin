@@ -83,7 +83,7 @@ pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Holding> {
     conn.query_row(
         "SELECT id, entity_id, type, symbol, name, quantity, avg_price, buy_date, broker, \
          owner_entity_id, ownership_type, joint_owners_json, goal_id, created_at \
-         FROM holdings WHERE id = ?1",
+         FROM holdings WHERE id = ?1 AND archived_at IS NULL",
         params![id],
         |row| {
             Ok(Holding {
@@ -111,7 +111,7 @@ pub fn list_by_entity(conn: &Connection, entity_id: &str) -> anyhow::Result<Vec<
     let mut stmt = conn.prepare(
         "SELECT id, entity_id, type, symbol, name, quantity, avg_price, buy_date, broker, \
          owner_entity_id, ownership_type, joint_owners_json, goal_id, created_at \
-         FROM holdings WHERE entity_id = ?1 AND type != 'fd' ORDER BY type, name",
+         FROM holdings WHERE entity_id = ?1 AND type != 'fd' AND archived_at IS NULL ORDER BY type, name",
     )?;
 
     let rows = stmt.query_map(params![entity_id], |row| {
@@ -144,7 +144,7 @@ pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<Holding>> {
     let mut stmt = conn.prepare(
         "SELECT id, entity_id, type, symbol, name, quantity, avg_price, buy_date, broker, \
          owner_entity_id, ownership_type, joint_owners_json, goal_id, created_at \
-         FROM holdings ORDER BY type, name",
+         FROM holdings WHERE archived_at IS NULL ORDER BY type, name",
     )?;
 
     let rows = stmt.query_map([], |row| {
@@ -171,4 +171,48 @@ pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<Holding>> {
         result.push(row?);
     }
     Ok(result)
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    holding_type: Option<&str>,
+    entity_id: Option<&str>,
+    symbol: Option<&str>,
+    quantity: Option<f64>,
+    avg_price: Option<f64>,
+    buy_date: Option<&str>,
+    broker: Option<&str>,
+) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE holdings SET \
+         name = COALESCE(?1, name), \
+         type = COALESCE(?2, type), \
+         entity_id = COALESCE(?3, entity_id), \
+         symbol = COALESCE(?4, symbol), \
+         quantity = COALESCE(?5, quantity), \
+         avg_price = COALESCE(?6, avg_price), \
+         buy_date = COALESCE(?7, buy_date), \
+         broker = COALESCE(?8, broker) \
+         WHERE id = ?9 AND archived_at IS NULL",
+        params![name, holding_type, entity_id, symbol, quantity, avg_price, buy_date, broker, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Holding '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE holdings SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Holding '{id}' not found")).into());
+    }
+    Ok(())
 }

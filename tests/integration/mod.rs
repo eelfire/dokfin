@@ -2108,3 +2108,71 @@ fn test_serve_exec_and_schema() {
 
     child.kill().ok();
 }
+
+#[test]
+fn test_holding_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "add", "--id", "h1", "--name", "Infosys", "--type", "stock", "--quantity", "10", "--avg-price", "1500"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "update", "h1", "--name", "Infosys Ltd", "--quantity", "15"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "get", "h1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let holding: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(holding["name"], "Infosys Ltd");
+    assert_eq!(holding["quantity"], 15.0);
+    // untouched field survives a partial update
+    assert_eq!(holding["avg_price"], 1500.0);
+}
+
+#[test]
+fn test_holding_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_holding_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "add", "--id", "h1", "--name", "Infosys", "--type", "stock", "--quantity", "10", "--avg-price", "1500"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "delete", "h1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let holdings: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(holdings.len(), 0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "get", "h1"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_holding_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["portfolio", "holding", "delete", "missing"]);
+    cmd.assert().code(2);
+}

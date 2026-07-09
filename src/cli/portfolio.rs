@@ -53,6 +53,12 @@ pub enum HoldingSubCmd {
 
     #[command(about = "Get holding details")]
     Get(HoldingGetArgs),
+
+    #[command(about = "Update a holding")]
+    Update(HoldingUpdateArgs),
+
+    #[command(about = "Delete a holding")]
+    Delete(HoldingDeleteArgs),
 }
 
 #[derive(Args, Default)]
@@ -105,6 +111,40 @@ pub struct HoldingListArgs {
 
 #[derive(Args)]
 pub struct HoldingGetArgs {
+    pub id: String,
+}
+
+#[derive(Args)]
+pub struct HoldingUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub r#type: Option<String>,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+
+    #[arg(long)]
+    pub symbol: Option<String>,
+
+    #[arg(long)]
+    pub quantity: Option<f64>,
+
+    #[arg(long)]
+    pub avg_price: Option<f64>,
+
+    #[arg(long)]
+    pub buy_date: Option<String>,
+
+    #[arg(long)]
+    pub broker: Option<String>,
+}
+
+#[derive(Args)]
+pub struct HoldingDeleteArgs {
     pub id: String,
 }
 
@@ -369,6 +409,17 @@ fn run_holding(cmd: HoldingSubCmd, format: &OutputFormat, conn: &rusqlite::Conne
         HoldingSubCmd::Get(args) => {
             let holding = models::holding::get(conn, &args.id)?;
             format.write_single(out, &holding)?;
+        }
+        HoldingSubCmd::Update(args) => {
+            models::holding::update(
+                conn, &args.id, args.name.as_deref(), args.r#type.as_deref(), args.entity_id.as_deref(),
+                args.symbol.as_deref(), args.quantity, args.avg_price, args.buy_date.as_deref(), args.broker.as_deref(),
+            )?;
+            format.write_message(out, "Holding updated successfully")?;
+        }
+        HoldingSubCmd::Delete(args) => {
+            models::holding::delete(conn, &args.id)?;
+            format.write_message(out, "Holding deleted successfully")?;
         }
     }
     Ok(())
