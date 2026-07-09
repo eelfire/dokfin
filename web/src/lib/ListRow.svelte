@@ -10,10 +10,18 @@
     badge = '',
     badgeBg = 'var(--neutral-50)',
     badgeColor = 'var(--neutral-500)',
+    onclick = null,
   } = $props()
 </script>
 
-<div class="list-row">
+<svelte:element
+  this={onclick ? 'button' : 'div'}
+  type={onclick ? 'button' : undefined}
+  role={onclick ? 'button' : undefined}
+  tabindex={onclick ? 0 : undefined}
+  class="list-row"
+  {onclick}
+>
   {#if icon}
     {@const Icon = icon}
     <div class="list-row-icon" style="background:{iconBg}">
@@ -29,7 +37,7 @@
   {:else if value}
     <div class="list-row-value" style="color:{valueColor}">{value}</div>
   {/if}
-</div>
+</svelte:element>
 
 <style>
   .list-row {
@@ -40,6 +48,13 @@
     border: 1px solid var(--neutral-200);
     border-radius: var(--radius-md);
     margin-bottom: var(--space-2);
+  }
+  button.list-row {
+    width: 100%;
+    text-align: left;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
   .list-row-icon {
     width: 34px;
