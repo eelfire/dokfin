@@ -60,7 +60,8 @@ pub fn create(conn: &Connection, account: &Account) -> anyhow::Result<()> {
 
 pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Account> {
     conn.query_row(
-        "SELECT id, book_id, name, type, parent_id, meta_json, created_at FROM accounts WHERE id = ?1",
+        "SELECT id, book_id, name, type, parent_id, meta_json, created_at FROM accounts \
+         WHERE id = ?1 AND archived_at IS NULL",
         params![id],
         |row| {
             Ok(Account {
@@ -80,7 +81,7 @@ pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Account> {
 pub fn list_by_book(conn: &Connection, book_id: &str) -> anyhow::Result<Vec<Account>> {
     let mut stmt = conn.prepare(
         "SELECT id, book_id, name, type, parent_id, meta_json, created_at \
-         FROM accounts WHERE book_id = ?1 ORDER BY type, name",
+         FROM accounts WHERE book_id = ?1 AND archived_at IS NULL ORDER BY type, name",
     )?;
 
     let rows = stmt.query_map(params![book_id], |row| {
@@ -100,4 +101,48 @@ pub fn list_by_book(conn: &Connection, book_id: &str) -> anyhow::Result<Vec<Acco
         result.push(row?);
     }
     Ok(result)
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    account_type: Option<&str>,
+    parent_id: Option<&str>,
+) -> anyhow::Result<()> {
+    if let Some(t) = account_type {
+        let valid_types = ["asset", "liability", "income", "expense", "equity"];
+        if !valid_types.contains(&t) {
+            return Err(DokfinError::InvalidInput(format!(
+                "Invalid account type '{t}'. Must be one of: {valid_types:?}"
+            ))
+            .into());
+        }
+    }
+
+    let updated = conn.execute(
+        "UPDATE accounts SET \
+         name = COALESCE(?1, name), \
+         type = COALESCE(?2, type), \
+         parent_id = COALESCE(?3, parent_id) \
+         WHERE id = ?4 AND archived_at IS NULL",
+        params![name, account_type, parent_id, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Account '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE accounts SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Account '{id}' not found")).into());
+    }
+    Ok(())
 }

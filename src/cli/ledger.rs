@@ -84,6 +84,12 @@ pub enum AccountSubCmd {
 
     #[command(about = "Get account details")]
     Get(AccountGetArgs),
+
+    #[command(about = "Update an account")]
+    Update(AccountUpdateArgs),
+
+    #[command(about = "Delete an account")]
+    Delete(AccountDeleteArgs),
 }
 
 #[derive(Args)]
@@ -115,6 +121,25 @@ pub struct AccountListArgs {
 
 #[derive(Args)]
 pub struct AccountGetArgs {
+    pub id: String,
+}
+
+#[derive(Args)]
+pub struct AccountUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub r#type: Option<String>,
+
+    #[arg(long)]
+    pub parent_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct AccountDeleteArgs {
     pub id: String,
 }
 
@@ -282,6 +307,14 @@ fn run_account(cmd: AccountSubCmd, format: &OutputFormat, conn: &rusqlite::Conne
         AccountSubCmd::Get(args) => {
             let account = models::account::get(conn, &args.id)?;
             format.write_single(out, &account)?;
+        }
+        AccountSubCmd::Update(args) => {
+            models::account::update(conn, &args.id, args.name.as_deref(), args.r#type.as_deref(), args.parent_id.as_deref())?;
+            format.write_message(out, "Account updated successfully")?;
+        }
+        AccountSubCmd::Delete(args) => {
+            models::account::delete(conn, &args.id)?;
+            format.write_message(out, "Account deleted successfully")?;
         }
     }
     Ok(())

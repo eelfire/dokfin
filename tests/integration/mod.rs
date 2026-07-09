@@ -265,6 +265,96 @@ fn test_ledger_create_book_and_account() {
 }
 
 #[test]
+fn test_ledger_account_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "bk1", "--name", "Personal"]);
+    cmd.assert().success();
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "create", "--id", "a1", "--book", "bk1", "--name", "Cash", "--type", "asset"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "update", "a1", "--name", "Cash in Hand"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "get", "a1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let account: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(account["name"], "Cash in Hand");
+    // untouched field survives a partial update
+    assert_eq!(account["type"], "asset");
+}
+
+#[test]
+fn test_ledger_account_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_ledger_account_update_invalid_type() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "bk1", "--name", "Personal"]);
+    cmd.assert().success();
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "create", "--id", "a1", "--book", "bk1", "--name", "Cash", "--type", "asset"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "update", "a1", "--type", "not-a-real-type"]);
+    cmd.assert().code(1);
+}
+
+#[test]
+fn test_ledger_account_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "bk1", "--name", "Personal"]);
+    cmd.assert().success();
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "create", "--id", "a1", "--book", "bk1", "--name", "Cash", "--type", "asset"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "delete", "a1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "list", "--book", "bk1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let accounts: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(accounts.len(), 0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "get", "a1"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_ledger_account_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "account", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_ledger_entry_and_trial_balance() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);
