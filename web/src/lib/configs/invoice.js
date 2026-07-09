@@ -8,7 +8,7 @@ export default {
   fields: [
     { name: 'id', labelKey: 'invoice.field.id', type: 'text', required: true },
     { name: 'invoice_no', labelKey: 'invoice.field.invoice_no', type: 'text', required: true },
-    { name: 'book_id', labelKey: 'invoice.field.book_id', type: 'text', required: true, arg: 'book' },
+    { name: 'book_id', labelKey: 'invoice.field.book_id', type: 'book', required: true, arg: 'book' },
     { name: 'customer', labelKey: 'invoice.field.customer', type: 'text', required: true },
     { name: 'customer_gstin', labelKey: 'invoice.field.customer_gstin', type: 'text' },
     { name: 'date', labelKey: 'invoice.field.date', type: 'date', required: true },

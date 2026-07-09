@@ -12,6 +12,6 @@ export default {
     { name: 'pan', labelKey: 'entity.field.pan', type: 'text' },
     { name: 'aadhaar', labelKey: 'entity.field.aadhaar', type: 'text' },
     { name: 'dob', labelKey: 'entity.field.dob', type: 'date' },
-    { name: 'parent_entity_id', labelKey: 'entity.field.parent_entity_id', type: 'text' },
+    { name: 'parent_entity_id', labelKey: 'entity.field.parent_entity_id', type: 'entity' },
   ],
 }

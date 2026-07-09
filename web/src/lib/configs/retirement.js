@@ -7,7 +7,7 @@ export default {
   createCommand: ['retirement', 'plan', 'create'],
   fields: [
     { name: 'id', labelKey: 'retirement.field.id', type: 'text', required: true },
-    { name: 'entity_id', labelKey: 'retirement.field.entity_id', type: 'text' },
+    { name: 'entity_id', labelKey: 'retirement.field.entity_id', type: 'entity' },
     { name: 'monthly_expense', labelKey: 'retirement.field.monthly_expense', type: 'number', required: true },
     { name: 'current_age', labelKey: 'retirement.field.current_age', type: 'number', required: true },
     { name: 'retire_age', labelKey: 'retirement.field.retire_age', type: 'number', required: true },
