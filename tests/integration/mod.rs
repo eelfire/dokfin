@@ -355,6 +355,74 @@ fn test_ledger_account_delete_not_found() {
 }
 
 #[test]
+fn test_ledger_book_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "bk1", "--name", "Personal"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "update", "bk1", "--name", "Personal Updated", "--currency", "USD"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "get", "bk1", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let book: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(book["name"], "Personal Updated");
+    assert_eq!(book["currency"], "USD");
+    // untouched field survives a partial update
+    assert_eq!(book["fiscal_year_start"], "04-01");
+}
+
+#[test]
+fn test_ledger_book_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_ledger_book_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "create", "--id", "bk1", "--name", "Personal"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "delete", "bk1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let books: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(books.len(), 0);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "get", "bk1"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_ledger_book_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["ledger", "book", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_ledger_entry_and_trial_balance() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

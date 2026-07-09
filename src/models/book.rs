@@ -48,7 +48,8 @@ pub fn create(conn: &Connection, book: &Book) -> anyhow::Result<()> {
 
 pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Book> {
     conn.query_row(
-        "SELECT id, entity_id, name, currency, fiscal_year_start, created_at FROM books WHERE id = ?1",
+        "SELECT id, entity_id, name, currency, fiscal_year_start, created_at FROM books \
+         WHERE id = ?1 AND archived_at IS NULL",
         params![id],
         |row| {
             Ok(Book {
@@ -66,7 +67,8 @@ pub fn get(conn: &Connection, id: &str) -> anyhow::Result<Book> {
 
 pub fn list(conn: &Connection) -> anyhow::Result<Vec<Book>> {
     let mut stmt = conn.prepare(
-        "SELECT id, entity_id, name, currency, fiscal_year_start, created_at FROM books ORDER BY name",
+        "SELECT id, entity_id, name, currency, fiscal_year_start, created_at FROM books \
+         WHERE archived_at IS NULL ORDER BY name",
     )?;
 
     let rows = stmt.query_map([], |row| {
@@ -85,4 +87,40 @@ pub fn list(conn: &Connection) -> anyhow::Result<Vec<Book>> {
         result.push(row?);
     }
     Ok(result)
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    entity_id: Option<&str>,
+    currency: Option<&str>,
+    fiscal_year_start: Option<&str>,
+) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE books SET \
+         name = COALESCE(?1, name), \
+         entity_id = COALESCE(?2, entity_id), \
+         currency = COALESCE(?3, currency), \
+         fiscal_year_start = COALESCE(?4, fiscal_year_start) \
+         WHERE id = ?5 AND archived_at IS NULL",
+        params![name, entity_id, currency, fiscal_year_start, id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Book '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE books SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
+    )?;
+
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Book '{id}' not found")).into());
+    }
+    Ok(())
 }

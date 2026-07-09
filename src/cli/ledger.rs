@@ -43,6 +43,12 @@ pub enum BookSubCmd {
 
     #[command(about = "Get book details")]
     Get(BookGetArgs),
+
+    #[command(about = "Update a book")]
+    Update(BookUpdateArgs),
+
+    #[command(about = "Delete a book")]
+    Delete(BookDeleteArgs),
 }
 
 #[derive(Args)]
@@ -65,6 +71,28 @@ pub struct BookCreateArgs {
 
 #[derive(Args)]
 pub struct BookGetArgs {
+    pub id: String,
+}
+
+#[derive(Args)]
+pub struct BookUpdateArgs {
+    pub id: String,
+
+    #[arg(long)]
+    pub name: Option<String>,
+
+    #[arg(long)]
+    pub entity_id: Option<String>,
+
+    #[arg(long)]
+    pub currency: Option<String>,
+
+    #[arg(long)]
+    pub fiscal_year_start: Option<String>,
+}
+
+#[derive(Args)]
+pub struct BookDeleteArgs {
     pub id: String,
 }
 
@@ -280,6 +308,14 @@ fn run_book(cmd: BookSubCmd, format: &OutputFormat, conn: &rusqlite::Connection,
         BookSubCmd::Get(args) => {
             let book = models::book::get(conn, &args.id)?;
             format.write_single(out, &book)?;
+        }
+        BookSubCmd::Update(args) => {
+            models::book::update(conn, &args.id, args.name.as_deref(), args.entity_id.as_deref(), args.currency.as_deref(), args.fiscal_year_start.as_deref())?;
+            format.write_message(out, "Book updated successfully")?;
+        }
+        BookSubCmd::Delete(args) => {
+            models::book::delete(conn, &args.id)?;
+            format.write_message(out, "Book deleted successfully")?;
         }
     }
     Ok(())
