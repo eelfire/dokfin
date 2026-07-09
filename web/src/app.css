@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 230px 1fr;
   grid-template-rows: auto 1fr;
-  min-height: 100vh;
+  height: 100vh;
 }
 
 header {
@@ -22,11 +22,15 @@ header select {
 aside {
   padding: 1rem 0.75rem;
   border-right: 1px solid var(--pico-muted-border-color);
+  overflow-y: auto;
+  min-height: 0;
 }
 
 main {
   padding: 1.5rem;
   overflow-x: auto;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .page-header {
