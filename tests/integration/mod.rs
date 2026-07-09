@@ -1867,6 +1867,77 @@ fn test_chit_create_member_auction() {
 }
 
 #[test]
+fn test_chit_update() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "chit", "create", "--id", "c1", "--name", "Vadodara Chit", "--monthly-amount", "5000",
+        "--total-members", "20", "--total-months", "20", "--start-date", "2026-01-01",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "update", "c1", "--name", "Vadodara Chit Updated", "--monthly-amount", "6000"]);
+    cmd.assert().success()
+        .stdout(predicate::str::contains("updated"));
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let chits: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(chits.len(), 1);
+    assert_eq!(chits[0]["name"], "Vadodara Chit Updated");
+    assert_eq!(chits[0]["monthly_amount"], 6000.0);
+    // untouched field survives a partial update
+    assert_eq!(chits[0]["total_members"], 20);
+}
+
+#[test]
+fn test_chit_update_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "update", "missing", "--name", "X"]);
+    cmd.assert().code(2);
+}
+
+#[test]
+fn test_chit_delete() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args([
+        "chit", "create", "--id", "c1", "--name", "Vadodara Chit", "--monthly-amount", "5000",
+        "--total-members", "20", "--total-months", "20", "--start-date", "2026-01-01",
+    ]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "delete", "c1"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "list", "--format", "json"]);
+    let output = cmd.output().unwrap();
+    let chits: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(chits.len(), 0);
+}
+
+#[test]
+fn test_chit_delete_not_found() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["chit", "delete", "missing"]);
+    cmd.assert().code(2);
+}
+
+#[test]
 fn test_budget_contribute_summary() {
     let dir = tempdir().unwrap();
     init_test_db(&dir);

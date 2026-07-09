@@ -12,6 +12,10 @@ pub struct ChitCmd {
 pub enum ChitSubCmd {
     #[command(about = "Create a chit fund")]
     Create(ChitCreateArgs),
+    #[command(about = "Update chit fund fields")]
+    Update(ChitUpdateArgs),
+    #[command(about = "Delete a chit fund")]
+    Delete(ChitDeleteArgs),
     #[command(about = "Add member to chit fund")]
     AddMember(ChitAddMemberArgs),
     #[command(about = "Record chit auction")]
@@ -33,6 +37,22 @@ pub struct ChitCreateArgs {
     #[arg(long = "total-months")] pub total_months: i64,
     #[arg(long = "start-date")] pub start_date: String,
     #[arg(long = "entity-id")] pub entity_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct ChitUpdateArgs {
+    pub id: String,
+    #[arg(long)] pub name: Option<String>,
+    #[arg(long = "monthly-amount")] pub monthly_amount: Option<f64>,
+    #[arg(long = "total-members")] pub total_members: Option<i64>,
+    #[arg(long = "total-months")] pub total_months: Option<i64>,
+    #[arg(long = "start-date")] pub start_date: Option<String>,
+    #[arg(long = "entity-id")] pub entity_id: Option<String>,
+}
+
+#[derive(Args)]
+pub struct ChitDeleteArgs {
+    pub id: String,
 }
 
 #[derive(Args)]
@@ -77,6 +97,17 @@ pub fn run(cmd: ChitSubCmd, format: &OutputFormat, conn: &rusqlite::Connection, 
             };
             models::chit::create(conn, &fund)?;
             format.write_message(out, "Chit fund created")?;
+        }
+        ChitSubCmd::Update(args) => {
+            models::chit::update(
+                conn, &args.id, args.name.as_deref(), args.monthly_amount,
+                args.total_members, args.total_months, args.start_date.as_deref(), args.entity_id.as_deref(),
+            )?;
+            format.write_message(out, "Chit fund updated")?;
+        }
+        ChitSubCmd::Delete(args) => {
+            models::chit::delete(conn, &args.id)?;
+            format.write_message(out, "Chit fund deleted")?;
         }
         ChitSubCmd::AddMember(args) => {
             models::chit::add_member(conn, &args.id, &args.name, args.contribution)?;

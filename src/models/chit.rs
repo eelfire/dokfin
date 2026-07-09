@@ -1,5 +1,7 @@
 use rusqlite::{Connection, params};
 use serde::Serialize;
+
+use crate::core::errors::DokfinError;
 #[derive(Debug, Serialize)]
 pub struct ChitFund {
     pub id: String, pub entity_id: Option<String>, pub name: String,
@@ -33,7 +35,7 @@ pub fn record_auction(conn: &Connection, chit_id: &str, month: i64, winner_name:
 }
 
 pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<ChitFund>> {
-    let mut stmt = conn.prepare("SELECT id, entity_id, name, monthly_amount, total_members, total_months, start_date, end_date FROM chit_funds ORDER BY start_date DESC")?;
+    let mut stmt = conn.prepare("SELECT id, entity_id, name, monthly_amount, total_members, total_months, start_date, end_date FROM chit_funds WHERE archived_at IS NULL ORDER BY start_date DESC")?;
     let rows = stmt.query_map([], |row| Ok(ChitFund {
         id: row.get(0)?, entity_id: row.get(1)?, name: row.get(2)?,
         monthly_amount: row.get(3)?, total_members: row.get(4)?,
@@ -42,6 +44,44 @@ pub fn list_all(conn: &Connection) -> anyhow::Result<Vec<ChitFund>> {
     let mut result = Vec::new();
     for row in rows { result.push(row?); }
     Ok(result)
+}
+
+pub fn update(
+    conn: &Connection,
+    id: &str,
+    name: Option<&str>,
+    monthly_amount: Option<f64>,
+    total_members: Option<i64>,
+    total_months: Option<i64>,
+    start_date: Option<&str>,
+    entity_id: Option<&str>,
+) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE chit_funds SET \
+         name = COALESCE(?1, name), \
+         monthly_amount = COALESCE(?2, monthly_amount), \
+         total_members = COALESCE(?3, total_members), \
+         total_months = COALESCE(?4, total_months), \
+         start_date = COALESCE(?5, start_date), \
+         entity_id = COALESCE(?6, entity_id) \
+         WHERE id = ?7 AND archived_at IS NULL",
+        params![name, monthly_amount, total_members, total_months, start_date, entity_id, id],
+    )?;
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Chit fund '{id}' not found")).into());
+    }
+    Ok(())
+}
+
+pub fn delete(conn: &Connection, id: &str) -> anyhow::Result<()> {
+    let updated = conn.execute(
+        "UPDATE chit_funds SET archived_at = datetime('now') WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
+    )?;
+    if updated == 0 {
+        return Err(DokfinError::NotFound(format!("Chit fund '{id}' not found")).into());
+    }
+    Ok(())
 }
 
 pub fn get_members(conn: &Connection, chit_id: &str) -> anyhow::Result<Vec<serde_json::Value>> {
