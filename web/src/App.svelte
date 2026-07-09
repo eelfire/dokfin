@@ -174,7 +174,7 @@
       <HomeIcon size={20} aria-hidden="true" />
       <span>{$t('nav.home')}</span>
     </a>
-    <a href="#/budget" aria-current={$route === '/budget' ? 'page' : undefined}>
+    <a href="#/budget-status" aria-current={$route === '/budget-status' ? 'page' : undefined}>
       <Wallet size={20} aria-hidden="true" />
       <span>{$t('nav.budget')}</span>
     </a>
