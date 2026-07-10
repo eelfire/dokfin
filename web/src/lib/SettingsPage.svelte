@@ -58,6 +58,36 @@
       profileSaving = false
     }
   }
+
+  let fiscalYearStart = $state('')
+  let fyError = $state('')
+  let fySaving = $state(false)
+  let fySaved = $state(false)
+
+  async function loadSettings() {
+    try {
+      const settings = await exec(['config', 'show'])
+      fiscalYearStart = settings?.fiscal_year_start ?? ''
+    } catch {
+      // config show only fails if the DB itself is unreachable; nothing useful to show here
+    }
+  }
+  loadSettings()
+
+  async function saveFiscalYear(event) {
+    event.preventDefault()
+    fyError = ''
+    fySaved = false
+    fySaving = true
+    try {
+      await exec(['config', 'set', '--fiscal-year-start', fiscalYearStart])
+      fySaved = true
+    } catch (e) {
+      fyError = e.message
+    } finally {
+      fySaving = false
+    }
+  }
 </script>
 
 <section>
@@ -107,6 +137,23 @@
         </button>
       </form>
     {/if}
+  </div>
+
+  <div class="settings-section">
+    <h3>{$t('settings.fiscal_year')}</h3>
+    <form onsubmit={saveFiscalYear}>
+      <div class="field-row">
+        <label>
+          {$t('settings.fiscal_year.label')}
+          <input bind:value={fiscalYearStart} placeholder="MM-DD or YYYY-MM-DD" />
+        </label>
+      </div>
+      {#if fyError}<p class="error">{fyError}</p>{/if}
+      {#if fySaved}<p class="success">{$t('action.save')} ✓</p>{/if}
+      <button type="submit" disabled={fySaving}>
+        {fySaving ? $t('common.loading') : $t('action.save')}
+      </button>
+    </form>
   </div>
 </section>
 

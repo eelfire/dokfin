@@ -248,5 +248,7 @@
   "settings.appearance.light": "લાઇટ",
   "settings.appearance.dark": "ડાર્ક",
   "settings.profile": "ઘરની પ્રોફાઇલ",
-  "settings.profile.no_self_entity": "તમારી પ્રોફાઇલ સંપાદિત કરવા માટે પહેલા તમારું ઘર સેટ કરો."
+  "settings.profile.no_self_entity": "તમારી પ્રોફાઇલ સંપાદિત કરવા માટે પહેલા તમારું ઘર સેટ કરો.",
+  "settings.fiscal_year": "નાણાકીય વર્ષ",
+  "settings.fiscal_year.label": "નાણાકીય વર્ષની શરૂઆત (MM-DD અથવા YYYY-MM-DD)"
 }
