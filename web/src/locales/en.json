@@ -246,5 +246,7 @@
   "settings.language": "Language",
   "settings.appearance": "Appearance",
   "settings.appearance.light": "Light",
-  "settings.appearance.dark": "Dark"
+  "settings.appearance.dark": "Dark",
+  "settings.profile": "Household profile",
+  "settings.profile.no_self_entity": "Set up your household first to edit your profile."
 }

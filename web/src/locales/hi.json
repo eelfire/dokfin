@@ -246,5 +246,7 @@
   "settings.language": "भाषा",
   "settings.appearance": "थीम",
   "settings.appearance.light": "लाइट",
-  "settings.appearance.dark": "डार्क"
+  "settings.appearance.dark": "डार्क",
+  "settings.profile": "परिवार प्रोफ़ाइल",
+  "settings.profile.no_self_entity": "अपनी प्रोफ़ाइल संपादित करने के लिए पहले अपना परिवार सेट अप करें।"
 }

@@ -246,5 +246,7 @@
   "settings.language": "ભાષા",
   "settings.appearance": "થીમ",
   "settings.appearance.light": "લાઇટ",
-  "settings.appearance.dark": "ડાર્ક"
+  "settings.appearance.dark": "ડાર્ક",
+  "settings.profile": "ઘરની પ્રોફાઇલ",
+  "settings.profile.no_self_entity": "તમારી પ્રોફાઇલ સંપાદિત કરવા માટે પહેલા તમારું ઘર સેટ કરો."
 }
