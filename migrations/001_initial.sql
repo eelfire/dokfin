@@ -526,3 +526,9 @@ CREATE TABLE IF NOT EXISTS asset_pledges (
     status TEXT DEFAULT 'active' CHECK(status IN ('active','released')),
     created_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT DEFAULT (datetime('now'))
+);

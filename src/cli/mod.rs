@@ -123,7 +123,7 @@ pub fn dispatch(
 ) -> anyhow::Result<()> {
     match command {
         Commands::Entity(cmd) => entity::run(cmd.subcommand, format, conn, out),
-        Commands::Config(cmd) => config::run(cmd.subcommand, format, out),
+        Commands::Config(cmd) => config::run_with_conn(cmd.subcommand, format, conn, out),
         Commands::Family(cmd) => family::run(cmd.subcommand, format, conn, out),
         Commands::Ledger(cmd) => ledger::run(cmd.subcommand, format, conn, out),
         Commands::Portfolio(cmd) => portfolio::run(cmd.subcommand, format, conn, out),

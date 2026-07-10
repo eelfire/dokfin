@@ -2,7 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use std::process;
 
-use dokfin::cli::{dispatch, Cli, Commands};
+use dokfin::cli::{config::ConfigSubCmd, dispatch, Cli, Commands};
 use dokfin::core::{db, errors::DokfinError};
 
 fn main() {
@@ -27,7 +27,9 @@ fn run() -> anyhow::Result<()> {
     let mut stdout = std::io::stdout();
 
     if let Commands::Config(ref cmd) = cli.command {
-        return dokfin::cli::config::run(cmd.subcommand.clone(), &format, &mut stdout);
+        if matches!(cmd.subcommand, ConfigSubCmd::Init(_) | ConfigSubCmd::SeedDemo(_)) {
+            return dokfin::cli::config::run(cmd.subcommand.clone(), &format, &mut stdout);
+        }
     }
 
     let db_path = dokfin::get_db_path();

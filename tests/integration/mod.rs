@@ -2334,3 +2334,57 @@ fn test_holding_delete_not_found() {
     cmd.args(["portfolio", "holding", "delete", "missing"]);
     cmd.assert().code(2);
 }
+
+#[test]
+fn test_config_set_and_show() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "set", "--fiscal-year-start", "2024-11-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "show"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let settings: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(settings["fiscal_year_start"], "2024-11-01");
+}
+
+#[test]
+fn test_config_show_empty() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "show"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let settings: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(settings, serde_json::json!({}));
+}
+
+#[test]
+fn test_config_set_upsert() {
+    let dir = tempdir().unwrap();
+    init_test_db(&dir);
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "set", "--fiscal-year-start", "2024-04-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "set", "--fiscal-year-start", "2024-11-01"]);
+    cmd.assert().success();
+
+    let mut cmd = dokfin(&dir);
+    cmd.args(["config", "show"]);
+    let output = cmd.output().unwrap();
+    assert!(output.status.success());
+
+    let settings: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(settings, serde_json::json!({"fiscal_year_start": "2024-11-01"}));
+}
