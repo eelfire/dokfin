@@ -33,3 +33,20 @@
   --space-6: 24px;
   --space-8: 32px;
 }
+
+/* Pico v2 (loaded in index.html) ships its own dark palette keyed off data-theme, which
+   covers all --pico-* driven chrome automatically. These overrides only cover our custom
+   --neutral-* tokens, used directly (not through Pico vars) by ListRow, HeroStat,
+   BottomSheet, Home, QuickActionGrid, AddExpenseSheet, ContributeSheet, SplitBillSheet,
+   ChipPicker, and AmountInput — without this block their borders/muted text would stay
+   light-mode colored against a dark background.
+   ponytail: the --accent-*-bg/--accent-* pastel category-color pairs (8 of them) are left
+   as-is — cosmetically not fully "dark" but functionally readable; picking 8 new dark-safe
+   pairs is a design pass beyond "add a theme toggle," add if it's ever raised as a problem. */
+:root[data-theme="dark"] {
+  --neutral-900: #F4F4F5;
+  --neutral-500: #A1A1AA;
+  --neutral-300: #71717A;
+  --neutral-200: #3F3F46;
+  --neutral-50: #27272A;
+}

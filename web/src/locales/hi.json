@@ -240,5 +240,11 @@
   "sync_epfo.title": "EPFO पासबुक इम्पोर्ट (CSV)",
   "sync_zerodha.title": "ज़ेरोधा ट्रेडबुक इम्पोर्ट (CSV)",
   "import.file": "CSV फ़ाइल",
-  "action.import": "इम्पोर्ट करें"
+  "action.import": "इम्पोर्ट करें",
+  "nav.settings": "सेटिंग्स",
+  "settings.title": "सेटिंग्स",
+  "settings.language": "भाषा",
+  "settings.appearance": "थीम",
+  "settings.appearance.light": "लाइट",
+  "settings.appearance.dark": "डार्क"
 }

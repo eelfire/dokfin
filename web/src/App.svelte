@@ -1,5 +1,5 @@
 <script>
-  import { t, locale, locales } from './lib/i18n'
+  import { t } from './lib/i18n'
   import { route } from './lib/router'
   import { exec } from './lib/api'
   import Home from './lib/Home.svelte'
@@ -14,7 +14,8 @@
   import JournalEntryPage from './lib/JournalEntryPage.svelte'
   import SetupPage from './lib/SetupPage.svelte'
   import ImportPage from './lib/ImportPage.svelte'
-  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet, ShoppingCart, Receipt, HandCoins, PieChart } from 'lucide-svelte'
+  import SettingsPage from './lib/SettingsPage.svelte'
+  import { Home as HomeIcon, FilePlus2, Sparkles, LayoutGrid, Wallet, ShoppingCart, Receipt, HandCoins, PieChart, Settings } from 'lucide-svelte'
   import entityConfig from './lib/configs/entity.js'
   import familyConfig from './lib/configs/family.js'
   import goalConfig from './lib/configs/goal.js'
@@ -53,6 +54,7 @@
     '/': { navKey: 'nav.home', icon: HomeIcon },
     '/setup': { setup: true, navKey: 'nav.setup', icon: Sparkles },
     '/more': { more: true, navKey: 'nav.more', icon: LayoutGrid },
+    '/settings': { settings: true, navKey: 'nav.settings', icon: Settings },
     '/entity': { config: entityConfig, navKey: 'nav.entity' },
     '/family': { config: familyConfig, navKey: 'nav.family' },
     '/goal': { config: goalConfig, navKey: 'nav.goal' },
@@ -106,7 +108,7 @@
       '/loan-schedule', '/loan-whatif',
     ] },
     { labelKey: 'group.import', paths: ['/sync-epfo', '/sync-zerodha'] },
-    { labelKey: 'group.admin', paths: ['/setup', '/snapshot', '/backup'] },
+    { labelKey: 'group.admin', paths: ['/settings'] },
   ]
 
   let current = $derived(pages[$route] ?? pages['/'])
@@ -147,11 +149,6 @@
 <div class="layout">
   <header>
     <strong>{$t('app.title')}</strong>
-    <select bind:value={$locale} aria-label="Language">
-      {#each locales as l (l.code)}
-        <option value={l.code}>{l.label}</option>
-      {/each}
-    </select>
   </header>
 
   <aside>
@@ -202,6 +199,8 @@
         <NavList {groups} {pages} currentRoute={$route} {iconFor} />
       {:else if current.budgetStatus}
         <BudgetStatusPage />
+      {:else if current.settings}
+        <SettingsPage />
       {:else}
         <Home
           {primaryBookId}

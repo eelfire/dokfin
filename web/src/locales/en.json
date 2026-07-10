@@ -240,5 +240,11 @@
   "sync_epfo.title": "Import EPFO Passbook (CSV)",
   "sync_zerodha.title": "Import Zerodha Tradebook (CSV)",
   "import.file": "CSV file",
-  "action.import": "Import"
+  "action.import": "Import",
+  "nav.settings": "Settings",
+  "settings.title": "Settings",
+  "settings.language": "Language",
+  "settings.appearance": "Appearance",
+  "settings.appearance.light": "Light",
+  "settings.appearance.dark": "Dark"
 }

@@ -14,11 +14,6 @@ header {
   border-bottom: 1px solid var(--pico-muted-border-color);
 }
 
-header select {
-  width: auto;
-  margin: 0;
-}
-
 aside {
   padding: var(--space-4) var(--space-3);
   border-right: 1px solid var(--pico-muted-border-color);
