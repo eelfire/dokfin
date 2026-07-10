@@ -250,5 +250,9 @@
   "settings.profile": "ઘરની પ્રોફાઇલ",
   "settings.profile.no_self_entity": "તમારી પ્રોફાઇલ સંપાદિત કરવા માટે પહેલા તમારું ઘર સેટ કરો.",
   "settings.fiscal_year": "નાણાકીય વર્ષ",
-  "settings.fiscal_year.label": "નાણાકીય વર્ષની શરૂઆત (MM-DD અથવા YYYY-MM-DD)"
+  "settings.fiscal_year.label": "નાણાકીય વર્ષની શરૂઆત (MM-DD અથવા YYYY-MM-DD)",
+  "settings.data": "ડેટા અને બેકઅપ",
+  "settings.data.setup": "ડેમો ડેટા રીસેટ / ફરીથી લોડ કરો",
+  "settings.data.backup": "બેકઅપ",
+  "settings.data.snapshot": "ચોખ્ખી સંપત્તિ સ્નેપશોટ"
 }

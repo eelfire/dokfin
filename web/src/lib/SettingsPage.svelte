@@ -5,7 +5,8 @@
   import { navigate } from './router.js'
   import PageHeader from './PageHeader.svelte'
   import ChipPicker from './ChipPicker.svelte'
-  import { Settings, Sun, Moon } from 'lucide-svelte'
+  import { Settings, Sun, Moon, Sparkles, Archive, Camera } from 'lucide-svelte'
+  import ListRow from './ListRow.svelte'
 
   // null = still loading, false = no self entity yet (fresh DB, Setup not run), object = loaded
   let selfEntity = $state(null)
@@ -154,6 +155,13 @@
         {fySaving ? $t('common.loading') : $t('action.save')}
       </button>
     </form>
+  </div>
+
+  <div class="settings-section">
+    <h3>{$t('settings.data')}</h3>
+    <ListRow icon={Sparkles} title={$t('settings.data.setup')} onclick={() => navigate('/setup')} />
+    <ListRow icon={Archive} title={$t('settings.data.backup')} onclick={() => navigate('/backup')} />
+    <ListRow icon={Camera} title={$t('settings.data.snapshot')} onclick={() => navigate('/snapshot')} />
   </div>
 </section>
 

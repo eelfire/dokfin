@@ -250,5 +250,9 @@
   "settings.profile": "Household profile",
   "settings.profile.no_self_entity": "Set up your household first to edit your profile.",
   "settings.fiscal_year": "Fiscal year",
-  "settings.fiscal_year.label": "Fiscal year start (MM-DD or YYYY-MM-DD)"
+  "settings.fiscal_year.label": "Fiscal year start (MM-DD or YYYY-MM-DD)",
+  "settings.data": "Data & backup",
+  "settings.data.setup": "Reset / reseed demo data",
+  "settings.data.backup": "Backups",
+  "settings.data.snapshot": "Net worth snapshots"
 }
